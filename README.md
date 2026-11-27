@@ -69,12 +69,6 @@ src/
 tests/     pruebas (pytest) · notebooks/ (EDA, FE, importancia, baseline, hiperparámetros, mejora del modelo, matriz) · docs/ · informe/
 ```
 
-## 📈 Mejora del modelo (indicaciones del docente)
-El docente pidió mejorar el modelo (mejores datos, más *feature engineering* o más optimización de hiperparámetros) y, si no mejora, probar otro
-algoritmo u otra arquitectura. `src/mejora_modelo.py` lo hace en una **escalera de mejora** donde cada peldaño cambia una sola cosa y se compara de
-forma pareada con el anterior (prueba t corregida + Holm); la selección usa solo train, VAL es control y **TEST no se toca**.
-Resultados, lectura honesta y qué falta: 📄 [`docs/mejora_modelo.md`](docs/mejora_modelo.md) · 📓 [`notebooks/Mejora_Modelo.ipynb`](notebooks/Mejora_Modelo.ipynb).
-
 > ⚠️ Con las sesiones actuales cada categoría sale casi de una sola sesión de captura (V de Cramér = 1,00): un F1 alto en validación cruzada **no** prueba que el
 > modelo generalice. La mejora que importa para la tesis requiere la muestra diversificada de la sección 4.4 del plan.
 
