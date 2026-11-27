@@ -1,0 +1,77 @@
+# =====================================================================================================================
+# MEJORA DEL MODELO (indicación del docente): "mejorar el modelo (mejores datos, más feature engineering o más optimización de
+# hiperparámetros) y, si no mejora, probar otro algoritmo u otra arquitectura". Ver docs/mejora_modelo.md.
+#
+# Mismo protocolo que baseline.yaml / hiperparametros.yaml, para que TODAS las comparaciones sean pareadas:
+#   * partición congelada y mismos pliegues/semillas;  selección SOLO con train (CV estratificada);  VAL = control;  TEST no se toca
+#   * una diferencia solo se llama mejora si la prueba t corregida (Nadeau & Bengio) con Holm la respalda
+# Uso:  python src/mejora_modelo.py            (≈ 20-30 min con 2 núcleos)      python src/mejora_modelo.py --rapido
+# =====================================================================================================================
+semillas: [11, 23, 37]
+cv_folds: 5
+positivo: Fabrica
+metrica_seleccion: f1_macro
+alfa: 0.05
+n_jobs: 2
+
+# 1) DATOS ------------------------------------------------------------------------------------------------------------
+# Las variables en mm solo existen en las sesiones con calibración: identifican la sesión (atajo). Se excluyen mientras
+# calibracion_sesiones.csv no cubra todas las sesiones (src/fe_columnas.py: COLS_DEPENDEN_DE_MM).
+excluir_variables_mm: true
+
+# 2) FEATURE ENGINEERING ------------------------------------------------------------------------------------------------
+# A original · B transformaciones · C dominio · D razones/interacciones sin escala (nuevo) · S filtro de colinealidad
+conjuntos_fe: ["A", "A+C", "A+C+D", "A+B+C+D", "A+B+C+D+S"]
+modelos: [knn, logreg, rf, gnb, svm, et, hgb, mlp]     # los cuatro del baseline + cuatro algoritmos nuevos
+knn_k: 5
+rf_arboles: 300
+
+# 3) OPTIMIZACIÓN DE HIPERPARÁMETROS -------------------------------------------------------------------------------------
+# Muestreo aleatorio con el MISMO presupuesto por modelo (ningún modelo gana por probar más). Era 24; ahora 32.
+presupuesto_por_modelo: 32
+semilla_muestreo: 0
+balanceo: [ninguno, pesos]          # las clases están casi balanceadas (≈ 20 % cada una): sobre/submuestreo no aportó (baseline_variantes.md)
+espacio:
+  knn:
+    n_neighbors: [1, 3, 5, 7, 9, 11, 15, 21, 31]
+    weights: [uniform, distance]
+    p: [1, 2]
+  logreg:
+    C: {tipo: log, min: 0.001, max: 100.0}
+  rf:
+    n_estimators: [100, 200]
+    max_depth: [3, 5, 8, 12, null]
+    min_samples_leaf: [1, 2, 4, 8]
+    max_features: [sqrt, log2, 0.5]
+  gnb:
+    var_smoothing: {tipo: log, min: 1.0e-12, max: 1.0e-2}
+  svm:
+    C: {tipo: log, min: 0.1, max: 100.0}
+    gamma: {tipo: log, min: 1.0e-4, max: 1.0}
+  et:
+    n_estimators: [100, 200]
+    max_depth: [3, 5, 8, 12, null]
+    min_samples_leaf: [1, 2, 4]
+    max_features: [sqrt, log2, 0.5]
+  hgb:
+    learning_rate: {tipo: log, min: 0.02, max: 0.3}
+    max_iter: [50, 100, 200]
+    max_leaf_nodes: [4, 8, 15]
+    min_samples_leaf: [5, 10, 20]
+    l2_regularization: {tipo: log, min: 1.0e-4, max: 10.0}
+  mlp:
+    hidden_layer_sizes: [[32], [64], [64, 32], [128]]
+    alpha: {tipo: log, min: 1.0e-5, max: 1.0e-1}
+    learning_rate_init: {tipo: log, min: 1.0e-4, max: 1.0e-2}
+
+# 4) OTRO ALGORITMO / OTRA ARQUITECTURA ---------------------------------------------------------------------------------
+ensamble:
+  k_mejores: 3                      # votación suave de los k mejores algoritmos distintos (ya optimizados)
+jerarquico:                         # dos etapas: Fábrica (defecto/color/textura) y luego calibre (geometría)
+  base_gate: rf
+  base_calibre: rf
+
+# 5) DIAGNÓSTICO DE ATAJOS (no se usa para elegir modelos) -------------------------------------------------------------
+diagnostico:
+  sesion_modelos: [knn, rf]          # predicen la sesión (lote × fecha) con las mismas variables: si lo logran igual de bien, hay atajo
+  intra_sesion: {lote: L3, clases: [Primera, Tercera]}     # único lote con dos categorías: evaluación sin atajo de sesión

@@ -54,7 +54,7 @@ from src.particion import huella_particion  # noqa: E402
 from src.remuestreo import ConRemuestreo  # noqa: E402
 
 LOGS = ROOT / "logs"
-SOPORTA_PESOS = {"logreg", "rf"}
+SOPORTA_PESOS = {"logreg", "rf", "svm", "et", "hgb"}      # svm / et / hgb: algoritmos adicionales (mejora del modelo)
 
 
 def cargar_cfg_hp(ruta: Path = ROOT / "configs" / "hiperparametros.yaml") -> dict:

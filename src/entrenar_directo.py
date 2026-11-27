@@ -2,7 +2,7 @@
 entrenar_directo.py
 --------------------
 Entrenamiento y evaluación del clasificador DIRECTO (ResNet-50, 5 vistas, promedio de logits; src/modelo_directo.py), con el mismo
-protocolo que el sistema híbrido (Plan de tesis v4, secciones 4.7.1 y 7.6):
+protocolo que el sistema híbrido (Plan de tesis v6, secciones 4.7.1 y 7.6):
 
     * Mismas 5 imágenes por fruto, mismas particiones y mismo presupuesto de ajuste: hasta 8 configuraciones (búsqueda aleatoria,
       1 semilla c/u), selección por F1 macro en VALIDACIÓN y 3 semillas para la configuración elegida.

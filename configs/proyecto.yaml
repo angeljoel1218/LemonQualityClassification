@@ -1,5 +1,5 @@
 # =====================================================================================================================
-# Parámetros CENTRALES del proyecto, alineados con el Plan de tesis v4 (Plan_de_Tesis_Limon_UNI_v4_corregido).
+# Parámetros CENTRALES del proyecto, alineados con el Plan de tesis v6 (Plan_de_Tesis_Limon_UNI_v6).
 # Es la fuente única de: categorías, intervalos de calibre, cuotas, partición, umbrales de la regla comercial,
 # estadística confirmatoria (B, δ, α) y presupuesto de búsqueda. `src/config.py` lo lee; el resto del código no
 # repite estos números. Lo marcado `provisional: true` se fija con el panel en la PRUEBA PILOTO (sección 4.6.7) y

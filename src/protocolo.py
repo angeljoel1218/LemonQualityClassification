@@ -1,7 +1,7 @@
 """
 protocolo.py
 ------------
-Garantías del protocolo experimental del Plan de tesis v4 (secciones 4.5, 4.7.1 y "Roles y separación de funciones"):
+Garantías del protocolo experimental del Plan de tesis v6 (secciones 4.5, 4.7.1 y "Roles y separación de funciones"):
 
   * La PRUEBA se evalúa UNA sola vez con la configuración congelada: `registrar_artefacto` guarda la huella SHA-256 de cada
     archivo de predicciones de la prueba ANTES de integrar las etiquetas del panel y las de los operarios, y se niega a

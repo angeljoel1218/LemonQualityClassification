@@ -1,7 +1,7 @@
 """
 particion.py
 ------------
-Partición train / val / test CONGELADA del Plan de tesis v4 (secciones 4.4 y 4.5; Tabla 4.1).
+Partición train / val / test CONGELADA del Plan de tesis v6 (secciones 4.4 y 4.5; Tabla 4.1).
 
 Reglas ("divide primero, transforma después"):
   * Unidad de partición: el FRUTO. Las 5 vistas de un fruto van siempre al mismo subconjunto (partición por grupos).

@@ -1,7 +1,7 @@
 """
 inferir_hibrido.py
 -------------------
-Fase ONLINE del sistema híbrido (Plan de tesis v4, sección 4.7.1 B): para cada vista de cada fruto
+Fase ONLINE del sistema híbrido (Plan de tesis v6, sección 4.7.1 B): para cada vista de cada fruto
 
     1. (opcional) perturbación de luminancia (E5) y preprocesamiento: ninguno | brillo | brillo_color (E3)
     2. segmentación neuronal congelada: máscara del fruto (YOLOv8-seg o Mask R-CNN) y máscaras de defecto con su tipo

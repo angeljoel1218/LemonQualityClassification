@@ -1,7 +1,7 @@
 """
 potencia.py
 -----------
-Simulación Monte Carlo de potencia del Plan de tesis v4 (Anexo 2 / Anexo F del informe) y fórmulas de tamaño de muestra de
+Simulación Monte Carlo de potencia del Plan de tesis v6 (Anexo 2 / Anexo F del informe) y fórmulas de tamaño de muestra de
 H1, H2 y H4 (sección 4.4). Reproduce el procedimiento DOCUMENTADO, con las mismas semillas, para que cualquiera pueda
 repetirlo:
 

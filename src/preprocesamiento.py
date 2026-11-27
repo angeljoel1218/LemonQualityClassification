@@ -1,7 +1,7 @@
 """
 preprocesamiento.py
 --------------------
-Corrección de las imágenes crudas con los objetos de referencia del encuadre (Plan de tesis v4, secciones 4.6.1, 4.6.3 y
+Corrección de las imágenes crudas con los objetos de referencia del encuadre (Plan de tesis v6, secciones 4.6.1, 4.6.3 y
 ablación E3). Antes era un esqueleto; ahora implementa:
 
   Geometría / escala

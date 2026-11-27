@@ -1,7 +1,7 @@
 """
 panel.py
 --------
-Fiabilidad del panel de agrónomos y construcción de la categoría de referencia (Plan de tesis v4, secciones 4.6.2, 4.6.7 y 4.7.4).
+Fiabilidad del panel de agrónomos y construcción de la categoría de referencia (Plan de tesis v6, secciones 4.6.2, 4.6.7 y 4.7.4).
 
 Entrada: `data/raw/panel_evaluaciones.csv`, una fila por fruto x evaluador x ronda (plantilla en docs/plantillas/):
     id_fruto, evaluador, ronda, color, severidad_defecto | severidad_nivel, tipo_defecto, [categoria], [rol], fecha_evaluacion

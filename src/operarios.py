@@ -1,7 +1,7 @@
 """
 operarios.py
 ------------
-Comparación con operarios en ejercicio (Plan de tesis v4, secciones 4.6.5 y 4.7.4; hipótesis H4).
+Comparación con operarios en ejercicio (Plan de tesis v6, secciones 4.6.5 y 4.7.4; hipótesis H4).
 
 Entrada: `data/raw/operarios_clasificaciones.csv` (una fila por fruto x operario x ronda):
     id_fruto, operario, ronda, categoria, tiempo_s

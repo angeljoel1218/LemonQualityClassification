@@ -1,7 +1,7 @@
 """
 contrastes.py
 -------------
-Contrastes CONFIRMATORIOS del Plan de tesis v4 (secciones 3.3 y 4.7.4) sobre el conjunto de prueba congelado:
+Contrastes CONFIRMATORIOS del Plan de tesis v6 (secciones 3.3 y 4.7.4) sobre el conjunto de prueba congelado:
 
     HG   (sola, α = 0,05)   límite inferior del IC95 % (bootstrap estratificado por categoría, B = 5 000) del F1 macro >= 0,85
     familia {H1, H2, H3, H4} con corrección de Holm escalonada (m = 4):

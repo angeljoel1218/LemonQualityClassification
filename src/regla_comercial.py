@@ -1,7 +1,7 @@
 """
 regla_comercial.py
 -------------------
-Regla jerárquica (determinista, no aprendida) del Plan de tesis v4 (secciones 4.5 y 4.6.2, Tabla 4.2) que asigna la
+Regla jerárquica (determinista, no aprendida) del Plan de tesis v6 (secciones 4.5 y 4.6.2, Tabla 4.2) que asigna la
 categoría comercial final a partir de los atributos AGREGADOS de un fruto (atributos.py).
 
 Orden de evaluación (de mayor a menor prioridad):
@@ -238,7 +238,7 @@ def cargar_umbrales(ruta: Path = RUTA_UMBRALES, exigir_congelados: bool = False)
 def es_fabrica_df(df: pd.DataFrame, theta_def: float, theta_col: float, col_defecto: str = "defecto_max",
                   col_a: str = "a_media", col_b: str = "b_media") -> np.ndarray:
     """Versión continua de los pasos 1-2 usada por el baseline clásico y los notebooks (fracción de superficie con defecto
-    y matiz medio CIELAB). Se conserva para el análisis exploratorio; la regla del plan v4 es `clasificar_df`."""
+    y matiz medio CIELAB). Se conserva para el análisis exploratorio; la regla del plan v6 es `clasificar_df`."""
     hue = np.degrees(np.arctan2(df[col_b].to_numpy(float), df[col_a].to_numpy(float))) % 360.0
     d = df[col_defecto].to_numpy(float)
     return (d >= theta_def) | (hue < theta_col)

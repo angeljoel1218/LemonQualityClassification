@@ -1,7 +1,7 @@
 """
 anotacion.py
 -------------
-Apoyo a la anotación de contornos y máscaras de defecto (Plan de tesis v4, sección 4.6.2 "Delimitación de defectos y contornos"):
+Apoyo a la anotación de contornos y máscaras de defecto (Plan de tesis v6, sección 4.6.2 "Delimitación de defectos y contornos"):
 
   * CONTORNOS del fruto en las 7 500 imágenes de forma SEMIAUTOMÁTICA: `preanotar_contornos` genera la preanotación (segmentación
     clásica de respaldo o, si ya existe, un modelo YOLOv8-seg/Mask R-CNN) en formato YOLO-seg; luego una persona corrige

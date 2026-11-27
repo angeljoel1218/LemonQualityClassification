@@ -12,6 +12,8 @@ Conjuntos (para las ablaciones "cambia una cosa por vez"):
     C  Dominio: features con sentido agronómico/comercial (croma, matiz, índice de amarillez,
        distancia a los umbrales de calibre, clase de color ordinal, etc.).
     S  Selección: filtro de colinealidad (se ajusta SOLO con train).
+    D  Razones e interacciones ADICIONALES sin escala (mejora del modelo, docs/mejora_modelo.md): cocientes entre
+       variables que comparten la misma escala px/mm, de modo que no dependen de la distancia de captura de la sesión.
 """
 import numpy as np
 import pandas as pd
@@ -42,6 +44,25 @@ COLS_C = [
     "defecto_alto_flag", "frac_vistas_defecto",
 ]
 
+# ----------------------------------------------------------------------------- Conjunto D (mejora del modelo)
+COLS_D = [
+    "ped_diam_rel",          # diámetro del pedúnculo / diámetro ecuatorial (sin escala)
+    "area_rel",              # área / diámetro ecuatorial² (compacidad independiente de la escala)
+    "contraste_L",           # L_p90 − L_p10: rango de luminosidad sobre la superficie sana
+    "cv_L",                  # L_std / L_media
+    "cv_b",                  # b_std / |b_media|: heterogeneidad del amarillo
+    "croma_sobre_L",         # croma / L_media
+    "defecto_x_amarillez",   # interacción defecto × amarillez (Fábrica por defecto o por sobremadurez)
+    "uniformidad_defecto",   # defecto_media / defecto_max (defecto concentrado o repartido en las vistas)
+    "textura_rel",           # varianza del laplaciano / gradiente medio
+]
+
+# ------------------------------------------------- Variables que dependen de la escala px→mm
+# `diam_ecu_mm` y `long_polar_mm` solo existen en las sesiones con `mm_por_px` (calibracion_sesiones.csv). Mientras la
+# calibración no cubra TODAS las sesiones, estar vacías en unas y llenas en otras identifica la sesión (atajo).
+# `cat_calibre_ord`, `dist_umbral_calibre_mm` y `es_fronterizo` se derivan de `diam_ecu_mm`.
+COLS_DEPENDEN_DE_MM = ["diam_ecu_mm", "long_polar_mm", "cat_calibre_ord", "dist_umbral_calibre_mm", "es_fronterizo"]
+
 # ------------------------------------------------- Dimensiones agronomicas (para la importancia agrupada)
 # Conectan cada variable con lo que decide la regla comercial: CALIBRE -> Extra/Primera/Segunda/Tercera;
 # DEFECTO y COLOR -> Fabrica. "Forma" y "Textura" son apoyo.
@@ -49,12 +70,13 @@ DIMENSIONES = {
     "Calibre": ["diam_ecu_px", "diam_ecu_mm", "long_polar_px", "long_polar_mm", "area_px", "ped_diam_px",
                 "cat_calibre_ord", "dist_umbral_calibre_mm", "es_fronterizo"],
     "Forma": ["aspecto", "circularidad", "solidez", "excentricidad", "asimetria_cv_diam",
-              "ped_circularidad", "ped_area_ratio"],
+              "ped_circularidad", "ped_area_ratio", "ped_diam_rel", "area_rel"],
     "Color": ["L_media", "a_media", "b_media", "L_std", "a_std", "b_std", "L_p10", "L_p90", "entropia_L",
-              "disp_b_vistas", "croma", "hue_deg", "indice_amarillez", "razon_a_b", "color_clase_ord"],
+              "disp_b_vistas", "croma", "hue_deg", "indice_amarillez", "razon_a_b", "color_clase_ord",
+              "contraste_L", "cv_L", "cv_b", "croma_sobre_L"],
     "Defecto": ["defecto_max", "defecto_media", "n_vistas_defecto", "mancha_max", "n_manchas_total",
-                "defecto_alto_flag", "frac_vistas_defecto"],
-    "Textura": ["lap_var", "grad_media"],
+                "defecto_alto_flag", "frac_vistas_defecto", "defecto_x_amarillez", "uniformidad_defecto"],
+    "Textura": ["lap_var", "grad_media", "textura_rel"],
 }
 DIMENSION_DE = {c: d for d, cols in DIMENSIONES.items() for c in cols}
 
@@ -87,13 +109,18 @@ def verificar_sin_fuga(columnas, permitir_fuga: bool = False):
     return malas
 
 
-def columnas_para(conjuntos, usar_calidad: bool = False):
-    """Columnas de entrada para una combinación de conjuntos, p. ej. 'A+C'."""
+def columnas_para(conjuntos, usar_calidad: bool = False, excluir_mm: bool = False):
+    """Columnas de entrada para una combinación de conjuntos, p. ej. 'A+C' o 'A+C+D'.
+    `excluir_mm=True` quita las variables que dependen de la escala px→mm (ver COLS_DEPENDEN_DE_MM)."""
     cols = list(COLS_A)
     if "C" in conjuntos:
         cols += COLS_C
+    if "D" in conjuntos:
+        cols += COLS_D
     if usar_calidad:
         cols += COLS_META
+    if excluir_mm:
+        cols = [c for c in cols if c not in COLS_DEPENDEN_DE_MM]
     verificar_sin_fuga(cols)
     return cols
 
@@ -128,4 +155,21 @@ def crear_features_dominio(df: pd.DataFrame, dom: dict) -> pd.DataFrame:
     # --- defecto
     d["defecto_alto_flag"] = (d["defecto_max"] >= dom.get("theta_def", 0.10)).astype(float)
     d["frac_vistas_defecto"] = d["n_vistas_defecto"] / 5.0
+    return crear_features_extra(d)
+
+
+def crear_features_extra(df: pd.DataFrame) -> pd.DataFrame:
+    """Conjunto D: razones e interacciones SIN ESTADO (no aprenden nada de los datos). Requiere las columnas de C
+    (`croma`, `indice_amarillez`). Los cocientes dividen magnitudes de la misma escala, así que son invariantes a la distancia."""
+    d = df.copy()
+    eps = 1e-6
+    d["ped_diam_rel"] = d["ped_diam_px"] / (d["diam_ecu_px"].abs() + eps)
+    d["area_rel"] = d["area_px"] / ((d["diam_ecu_px"] ** 2).abs() + eps)
+    d["contraste_L"] = d["L_p90"] - d["L_p10"]
+    d["cv_L"] = d["L_std"] / (d["L_media"].abs() + eps)
+    d["cv_b"] = d["b_std"] / (d["b_media"].abs() + eps)
+    d["croma_sobre_L"] = d["croma"] / (d["L_media"].abs() + eps)
+    d["defecto_x_amarillez"] = d["defecto_max"] * d["indice_amarillez"]
+    d["uniformidad_defecto"] = d["defecto_media"] / (d["defecto_max"].abs() + eps)
+    d["textura_rel"] = d["lap_var"] / (d["grad_media"].abs() + eps)
     return d

@@ -1,7 +1,7 @@
 """
 atributos.py
 -------------
-Agrega a NIVEL DE FRUTO los atributos medidos en cada vista (Plan de tesis v4, Tabla 3.3 y Tabla 4.2):
+Agrega a NIVEL DE FRUTO los atributos medidos en cada vista (Plan de tesis v6, Tabla 3.3 y Tabla 4.2):
 
     Calibre  d_est = max( media(ancho 0°, ancho 180°) , media(ancho 90°, ancho 270°) )      [mm]
              (las vistas opuestas proyectan casi la misma anchura -> redundancia; se toma el máximo porque el calibrador

@@ -1,7 +1,7 @@
 """
 experimentos.py
 ----------------
-Orquesta el ANÁLISIS de las ablaciones y de los contrastes del Plan de tesis v4 a partir de los artefactos que dejan las etapas
+Orquesta el ANÁLISIS de las ablaciones y de los contrastes del Plan de tesis v6 a partir de los artefactos que dejan las etapas
 de cómputo pesado (inferir_hibrido.py y entrenar_directo.py). Aquí no se entrena nada: se agrega, se compara y se contrasta.
 
     E1  confirmatorio (H2)   mismo modelo, 1 vista (0°) vs 5 vistas agregadas, sobre la prueba (recall de Fábrica, McNemar)

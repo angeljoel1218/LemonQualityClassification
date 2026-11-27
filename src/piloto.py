@@ -1,7 +1,7 @@
 """
 piloto.py
 ---------
-Prueba piloto de validación del protocolo (Plan de tesis v4, sección 4.6.7). Se ejecuta sobre ~100 frutos (columna `piloto` = 1 en
+Prueba piloto de validación del protocolo (Plan de tesis v6, sección 4.6.7). Se ejecuta sobre ~100 frutos (columna `piloto` = 1 en
 `data/raw/etiquetas.csv`, que NO entran a la muestra definitiva) ANTES de la recolección definitiva y debe confirmar:
 
     (a) κ de Fleiss >= 0,75 y repetibilidad intra-evaluador >= 0,80 en el panel

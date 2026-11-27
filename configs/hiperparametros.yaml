@@ -38,10 +38,10 @@ espacio:
 umbrales_regla:
   theta_def: {min: 0.00, max: 0.30, paso: 0.01}       # fraccion de superficie con defecto
   theta_col: {min: 80.0, max: 130.0, paso: 2.5}       # matiz CIELAB (grados) por debajo del cual el fruto es amarillo
-  recall_fabrica_minimo: 0.90                         # SOLO exploratorio del notebook clásico (el plan v4 no fija un recall mínimo; la regla v4 se calibra maximizando F1)
+  recall_fabrica_minimo: 0.90                         # SOLO exploratorio del notebook clásico (el plan v6 no fija un recall mínimo; la regla v4 se calibra maximizando F1)
 
 # ----------------------------------------------------------------------------------------------------------------
-# Espacio de busqueda del modelo PROFUNDO (plan v4, 4.7.1): clasificador directo ResNet-50 de 5 vistas (src/entrenar_directo.py) y
+# Espacio de busqueda del modelo PROFUNDO (plan v6, 4.7.1): clasificador directo ResNet-50 de 5 vistas (src/entrenar_directo.py) y
 # YOLOv8-seg / Mask R-CNN (src/segmentacion.py). NO se ejecuta aqui (requiere GPU y las imagenes). Los rangos reales estan en el codigo
 # (espacio_directo, espacio_yolo, espacio_maskrcnn) y el presupuesto en configs/proyecto.yaml (busqueda): hasta 8 configuraciones por
 # familia (Mask R-CNN: 3) y 3 semillas para la elegida; seleccion solo con validacion; AdamW, decaimiento coseno, early stopping.
@@ -54,5 +54,5 @@ espacio_profundo:
   weight_decay: {tipo: log, min: 1.0e-5, max: 1.0e-1}
   batch_size: [8, 16]
   focal_loss: {gamma: [1.0, 2.0, 3.0], alpha: [0.25, 0.5, 0.75]}            # E4 (Tabla 3.4, prioridad 3); gamma = 0 = entropia cruzada
-  agregacion_vistas: promedio_de_logits                                      # ResNet-50 con pesos compartidos (plan v4)
+  agregacion_vistas: promedio_de_logits                                      # ResNet-50 con pesos compartidos (plan v6)
   aumento: [ninguno, geometrico, dirigido]                                   # E4: "dirigido" solo a Tercera y Fabrica

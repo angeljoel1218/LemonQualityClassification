@@ -4,7 +4,7 @@ features_imagen.py
 Extracción de features de UNA vista (una imagen). Sin estado: no aprende nada de los datos,
 así que no hay riesgo de fuga (la parte con estado vive en transformadores.py y se ajusta con train).
 
-Flujo por vista (Plan de tesis v4, Tabla 4.2):
+Flujo por vista (Plan de tesis v6, Tabla 4.2):
     1. Máscara del fruto: o bien la entrega el modelo de segmentación (src/segmentacion.py) o se
        calcula con una segmentación clásica de respaldo (distancia de color al fondo + Otsu).
     2. Geometría (px y, si hay escala, mm): ejes, área, circularidad, solidez, excentricidad y el ANCHO ecuatorial
@@ -82,7 +82,7 @@ def segmentar_clasico(lab: np.ndarray, fondo: np.ndarray, p: dict = PARAMS):
 
 def ancho_perpendicular(mask: np.ndarray) -> tuple:
     """(ancho_px, largo_px): extensión máxima de la máscara PERPENDICULAR al eje longitudinal y a lo largo de él.
-    El eje longitudinal se toma del rectángulo de mínima área que envuelve la máscara (Plan v4, sección 4.6.3)."""
+    El eje longitudinal se toma del rectángulo de mínima área que envuelve la máscara (Plan v6, sección 4.6.3)."""
     cnts, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
     c = max(cnts, key=cv2.contourArea)
     (cx, cy), (w_, h_), ang = cv2.minAreaRect(c)

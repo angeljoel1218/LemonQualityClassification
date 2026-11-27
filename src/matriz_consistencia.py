@@ -205,7 +205,7 @@ COLOR_EVIDENCIA = {"Cumple": "#DDEEDD", "No cumple": "#F6D5D5", "Parcial": "#FFF
 
 
 def evidencia_actual(procesados: Path, logs: Path | None = None, raw: Path | None = None):
-    """Compara los indicadores de la matriz v4 con lo que HOY se puede medir con los datos y corridas del repositorio.
+    """Compara los indicadores de la matriz v6 con lo que HOY se puede medir con los datos y corridas del repositorio.
     Estados: Cumple / No cumple (medido) · Parcial · Pendiente · Informativo. Nunca usa la PRUEBA salvo que ya esté registrada en
     logs/resultados (generada una sola vez por src/experimentos.py)."""
     import numpy as np

@@ -1,7 +1,7 @@
 """
 api_inferencia.py
 -------------------
-Servicio de inferencia de LABORATORIO (Plan de tesis v4, secciones 4.7.1 y 4.7.2): recibe las 5 vistas de un fruto capturadas con el
+Servicio de inferencia de LABORATORIO (Plan de tesis v6, secciones 4.7.1 y 4.7.2): recibe las 5 vistas de un fruto capturadas con el
 protocolo y devuelve un JSON con la categoría asignada, los valores numéricos estimados (calibre d_est, severidad S, P_am) y las
 máscaras de evidencia por vista para auditoría. No entrena nada: carga los modelos congelados. Corre en una estación de trabajo con
 GPU; no es un sistema de línea (sin faja, sin separación física: fuera del alcance de la tesis).

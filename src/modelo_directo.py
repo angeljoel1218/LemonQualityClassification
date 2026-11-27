@@ -1,7 +1,7 @@
 """
 modelo_directo.py
 ------------------
-Clasificador DIRECTO end-to-end de aprendizaje profundo (baseline fuerte de H3 / ablación E2), Plan de tesis v4 sección 4.7.1:
+Clasificador DIRECTO end-to-end de aprendizaje profundo (baseline fuerte de H3 / ablación E2), Plan de tesis v6 sección 4.7.1:
 
     * Backbone ResNet-50 preentrenado en ImageNet con PESOS COMPARTIDOS: procesa cada una de las 5 vistas por separado.
     * Cada vista produce sus logits de las 5 categorías; la decisión del fruto es el PROMEDIO DE LOS LOGITS de las 5 vistas.
@@ -10,7 +10,7 @@ Clasificador DIRECTO end-to-end de aprendizaje profundo (baseline fuerte de H3 /
       El híbrido usa supervisión adicional (contornos y máscaras de defecto) que éste no usa: esa diferencia forma parte de la
       arquitectura comparada y se declara como limitación al interpretar H3.
 
-(Antes: MVCNN con ResNet18 y max-pooling de features. Se reemplazó para ajustarse al plan v4.)
+(Antes: MVCNN con ResNet18 y max-pooling de features. Se reemplazó para ajustarse al plan v4 (vigente también en el v6).)
 """
 from __future__ import annotations
 

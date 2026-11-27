@@ -1,7 +1,7 @@
 """
 calibracion.py
 --------------
-Evaluacion del calibre ecuatorial (hipotesis H1 / objetivo OE1 del Plan de tesis v4).
+Evaluacion del calibre ecuatorial (hipotesis H1 / objetivo OE1 del Plan de tesis v6).
 
 Meta de H1: MAE <= 0,50 mm (el LIMITE SUPERIOR del IC95 % no excede 0,50), RMSE <= 0,70 mm (limite superior del IC tambien
 <= 0,70) y exactitud dentro de una categoria adyacente >= 0,98 (k = 1 Tercera .. 4 Extra; |k_est - k_ref| <= 1). La
@@ -66,7 +66,7 @@ def error_por_calibre_critico(estimado, referencia, criticos=CALIBRES_CRITICOS,
 
 
 def categoria_por_calibre(mm) -> np.ndarray:
-    """Categoria por calibre con los intervalos semiabiertos del plan v4 (35 / 37 / 39; > 42 = Fuera_de_alcance)."""
+    """Categoria por calibre con los intervalos semiabiertos del plan v6 (35 / 37 / 39; > 42 = Fuera_de_alcance)."""
     from src.regla_comercial import categoria_por_calibre_vec
     return categoria_por_calibre_vec(mm)
 

@@ -1,7 +1,7 @@
 """
 segmentacion.py
 ----------------
-Segmentación de instancias por vista (Plan de tesis v4, secciones 4.6.2 y 4.7.1). El aprendizaje profundo SOLO segmenta:
+Segmentación de instancias por vista (Plan de tesis v6, secciones 4.6.2 y 4.7.1). El aprendizaje profundo SOLO segmenta:
 el calibre, el color y la categoría se obtienen después con procedimientos analíticos (atributos.py) y la regla jerárquica.
 
 Modelos (decisión del plan):

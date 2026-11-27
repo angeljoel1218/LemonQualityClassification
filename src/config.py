@@ -1,7 +1,7 @@
 """
 config.py
 ---------
-Lee `configs/proyecto.yaml` (parámetros del Plan de tesis v4) y expone constantes y utilidades comunes.
+Lee `configs/proyecto.yaml` (parámetros del Plan de tesis v6) y expone constantes y utilidades comunes.
 El resto de los módulos importan de aquí en vez de repetir números (intervalos de calibre, cuotas, B, δ, etc.).
 """
 from __future__ import annotations

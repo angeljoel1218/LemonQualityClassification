@@ -13,20 +13,28 @@ porque kNN y regresión logística no son comparables sin escalar (ver 'A_sin_es
     +C       features de dominio (se crean sin estado antes de partir)
     +S       filtro de colinealidad
 """
+import warnings
+
 from sklearn.compose import ColumnTransformer
 from sklearn.dummy import DummyClassifier
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.ensemble import ExtraTreesClassifier, HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.impute import MissingIndicator, SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.naive_bayes import GaussianNB
 from sklearn.neighbors import KNeighborsClassifier
+from sklearn.neural_network import MLPClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler, TargetEncoder
+from sklearn.svm import SVC
 
 from src.fe_columnas import verificar_sin_fuga
 from src.remuestreo import ConRemuestreo
 from src.transformadores import (CiclicoGrados, FiltroColinealidad, Log1pAsimetricas,
                                  MarcasOutlier, Winsorizador)
+
+
+# sklearn >= 1.9 avisa que SVC(probability=True) quedará obsoleto; se mantiene por compatibilidad con sklearn >= 1.5.
+warnings.filterwarnings("ignore", message=".*probability.*", category=FutureWarning)
 
 
 def _imp():
@@ -45,6 +53,16 @@ def crear_modelo(nombre: str, semilla: int, mp: dict):
     if nombre == "rf":
         return RandomForestClassifier(n_estimators=mp.get("rf_arboles", 300), class_weight="balanced",
                                       random_state=semilla, n_jobs=1)
+    # --- algoritmos adicionales (mejora del modelo, indicación del docente: "probar otro algoritmo")
+    if nombre == "svm":
+        return SVC(kernel="rbf", probability=True, class_weight="balanced", random_state=semilla)
+    if nombre == "et":
+        return ExtraTreesClassifier(n_estimators=mp.get("rf_arboles", 300), class_weight="balanced",
+                                    random_state=semilla, n_jobs=1)
+    if nombre == "hgb":
+        return HistGradientBoostingClassifier(class_weight="balanced", random_state=semilla)
+    if nombre == "mlp":
+        return MLPClassifier(hidden_layer_sizes=(64,), alpha=1e-3, max_iter=1500, random_state=semilla)
     raise ValueError(f"Modelo desconocido: {nombre}")
 
 

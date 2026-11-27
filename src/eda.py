@@ -17,7 +17,7 @@ from src.regla_comercial import CALIBRE_EXTRA, CALIBRE_PRIMERA, CALIBRE_SEGUNDA,
 
 ROOT = Path(__file__).resolve().parents[1]
 CATEGORIAS = list(_C.CATEGORIAS)
-CUOTAS_MIN = dict(_C.CUOTAS_VALIDAS)          # Tabla 4.1 del plan v4: 320 / 320 / 320 / 270 / 270 frutos VALIDOS (1 500)
+CUOTAS_MIN = dict(_C.CUOTAS_VALIDAS)          # Tabla 4.1 del plan v6: 320 / 320 / 320 / 270 / 270 frutos VALIDOS (1 500)
 MIN_LOTES, MIN_FECHAS = int(_C.CFG["diversificacion"]["min_lotes"]), int(_C.CFG["diversificacion"]["min_fechas"])
 MAX_PCT_SESION = float(_C.CFG["diversificacion"]["max_pct_por_lote_o_fecha"])   # ningun lote o fecha > 35 % de una categoria
 # Calibres en los que la tesis pide reportar el error de medicion (secciones 3.1.3 y 4.6.3; hipotesis H1)
@@ -144,7 +144,7 @@ def cobertura_tabla_1_1(df: pd.DataFrame) -> dict:
 
 def concentracion_por_sesion(df: pd.DataFrame) -> pd.DataFrame:
     """Para cada categoria: que parte de sus frutos viene de UN solo lote, de UNA sola fecha y de UNA sola sesion
-    (lote x fecha). El plan v4 (4.4) exige que ningun lote ni fecha aporte mas del 35 % de los frutos de una categoria.
+    (lote x fecha). El plan v6 (4.4) exige que ningun lote ni fecha aporte mas del 35 % de los frutos de una categoria.
     Si una categoria sale de una sola sesion, el modelo puede aprender la sesion (iluminacion, escala) en vez del fruto."""
     d = df.copy()
     d["cat"] = normalizar_categorias(d["categoria_ref"])

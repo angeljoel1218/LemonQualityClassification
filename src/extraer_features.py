@@ -94,7 +94,7 @@ def agregar_fruto(g: pd.DataFrame, umbral_vista_defecto: float, u: "rc.UmbralesR
     ped = ok[ok["vista"] == "pedunculo"]
     r = {}
     mm = lambda s: s.median() if s.notna().any() else np.nan
-    # --- atributos del Plan v4 (Tabla 3.3 / 4.2): d_est = max(media 0/180, media 90/270), severidad S, P_am
+    # --- atributos del Plan v6 (Tabla 3.3 / 4.2): d_est = max(media 0/180, media 90/270), severidad S, P_am
     a4 = at.agregar_atributos_fruto(g, u)
     r.update({k: a4[k] for k in ("d_est_px", "d_est_mm", "d_med4_px", "d_med4_mm", "severidad_max", "A_def_max", "p_amarillo")})
     # --- geometría: `diam_ecu_*` = calibre estimado d_est (ancho perpendicular al eje longitudinal; antes: mediana del eje menor)

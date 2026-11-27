@@ -1,0 +1,21 @@
+# Configuración del experimento E2: clasificador directo de aprendizaje profundo (MVCNN)
+experimento: E2_mvcnn
+semillas: [0, 1, 2]
+modelo:
+  tipo: multi_view_cnn
+  backbone: resnet18
+  pooling: max            # max | mean
+  preentrenado: true
+entrenamiento:
+  epocas: 50
+  batch_size: 16
+  lr: 0.0001
+  optimizador: adamw          # plan de tesis 4.6.1 (A.3)
+  scheduler: cosine           # decaimiento de la tasa de aprendizaje por coseno
+  weight_decay: 0.01
+  early_stopping: {monitor: val_loss, paciencia: 5}
+  # busqueda de hiperparametros: configs/hiperparametros.yaml (espacio_profundo)
+datos:
+  particion: "70-15-15"
+  agrupamiento: ["fruto", "lote", "fecha"]
+  excluir_como_feature: ["lote", "fecha"]

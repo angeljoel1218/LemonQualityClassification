@@ -5,7 +5,7 @@ Herramientas estadisticas de la tesis (secciones 3.1.8, 3.1.9 y 4.6.4), en un so
 pesadas (numpy / scipy / sklearn):
 
     kappa_cohen            acuerdo por encima del azar entre dos "evaluadores" (modelo vs estandar, operario vs estandar)
-    bootstrap_pareado      IC 95 % por remuestreo de FRUTOS (B = 5 000 en el plan v4; ver `ic_estratificado` para el estratificado) de una metrica o de la diferencia
+    bootstrap_pareado      IC 95 % por remuestreo de FRUTOS (B = 5 000 en el plan v6; ver `ic_estratificado` para el estratificado) de una metrica o de la diferencia
                            de una metrica entre dos clasificadores evaluados sobre los mismos frutos
     mcnemar                prueba pareada de aciertos (exacta si hay pocos discordantes; si no, chi^2 con continuidad)
     wilson                 intervalo de Wilson para una proporcion
@@ -173,7 +173,7 @@ def recall_clase(y_ref, y_pred, clase: str) -> float:
 
 
 # =====================================================================================================================
-# PLAN DE TESIS v4 (sección 4.7.4): bootstrap ESTRATIFICADO por categoría con B = 5 000, familia de Holm {H1..H4},
+# PLAN DE TESIS v6 (sección 4.7.4): bootstrap ESTRATIFICADO por categoría con B = 5 000, familia de Holm {H1..H4},
 # kappa de Fleiss, AC1 de Gwet, categoría adyacente y reponderación por prevalencia natural.
 # =====================================================================================================================
 def _a_indices(y, clases):
