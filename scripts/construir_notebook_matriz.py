@@ -28,20 +28,21 @@ def construir(yaml_path: Path = ROOT / "docs" / "matriz_consistencia.yaml", sali
 
 **Proyecto:** {d['proyecto']}
 
-**Autores:** {d['autores']} · **Asesora:** {d['asesora']}
+**Autores:** {d['autores']} · **Asesor:** {d['asesor']}
 
 *{d['leyenda']}*
 
 Este notebook contiene (1) la **matriz de consistencia** completa en el formato *Problema · Objetivos · Hipótesis · Variables (independientes y dependientes) · Indicadores*,
-(2) la **trazabilidad** de cada hipótesis hacia el repositorio, (3) las **observaciones de consistencia** para revisar con la asesora y
+(2) la **trazabilidad** de cada hipótesis hacia el repositorio, (3) las **observaciones de consistencia** para revisar con el asesor y
 (4) la **evidencia actual**: cuánto de cada indicador se puede medir hoy con los datos y corridas del repositorio (incluye alertas de datos: concentración por sesión, calibre en mm, campos faltantes).
 
 > El texto de las secciones 1 a 3 se puede editar aquí mismo. Para mantener sincronizados el Word y el Markdown, la fuente única es `docs/matriz_consistencia.yaml`;
 > tras editarla: `python src/matriz_consistencia.py` (Word y Markdown) y `python scripts/construir_notebook_matriz.py` (este notebook)."""),
         M("## 1. Matriz de consistencia\n\n### 1.1 Fila general\n\n" + P["general"]),
         M("### 1.2 Filas específicas\n\nCada fila corresponde a un objetivo específico y su problema e hipótesis (P1–OE1–H1 … P4–OE4–H4, como en el Anexo 1 del Plan de tesis v6); las ablaciones E1 a E5 se indican en cada variable independiente.\n\n" + P["especificos"]),
+        M("### 1.3 Matriz de operacionalización de variables\n\nCada dimensión indica su indicador, escala, instrumento y la hipótesis que la contrasta (códigos X, Y y Z de la matriz).\n\n" + P["operacionalizacion"]),
         M("## 2. Trazabilidad con el repositorio\n\nQué contrasta cada hipótesis y en qué estado está su evidencia (**Implementado**, **Parcial** o **Pendiente**).\n\n" + P["trazabilidad"]),
-        M("## 3. Observaciones de consistencia (para revisar con la asesora)\n\n" + P["observaciones"]),
+        M("## 3. Observaciones de consistencia (para revisar con el asesor)\n\n" + P["observaciones"]),
         M("""## 4. Evidencia actual frente a los indicadores
 
 Compara los indicadores de la matriz con lo que **hoy** se puede medir. Estados: **Cumple / No cumple** (medido), **Parcial** (hay una medida parcial o un sustituto, p. ej. modelos clásicos en lugar del modelo profundo), **Pendiente** (falta implementar o recolectar), **Informativo**.

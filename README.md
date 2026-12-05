@@ -45,6 +45,7 @@ python -m pytest -q                      # verifica el entorno (no necesita GPU 
 | 12 | Contrastes (HG, H1–H4) y ablaciones | `python src/experimentos.py analizar` |
 | 13 | **Completar el informe Word** | `python src/informe_parcial.py --mes noviembre --docente "Nombre"` |
 | — | **Mejora del modelo** (datos, feature engineering, hiperparámetros, otros algoritmos/arquitectura; solo train/val) | `python src/mejora_modelo.py` (`--rapido` para probar) |
+| — | **Sprint final de mejora (S6)**: CV anidada, curva de aprendizaje, regla Fábrica primero y finalista congelado | `python src/mejora_final.py` → `configs/finalista_clasico.json` |
 | — | Simulación de potencia (Anexo 2/F) · API · matriz | `python src/potencia.py` · `uvicorn src.api_inferencia:app` · `python src/matriz_consistencia.py` |
 
 ---
@@ -65,6 +66,7 @@ src/
  ├─ experimentos.py · protocolo.py · potencia.py           ablaciones E1–E5, prueba única + SHA-256, simulación de potencia
  ├─ informe_parcial.py · docx_util.py · matriz_consistencia.py · api_inferencia.py
  ├─ mejora_modelo.py · modelo_jerarquico.py                escalera de mejora (datos → FE → hiperparámetros → algoritmos → arquitectura) y clasificador en dos etapas
+ ├─ mejora_final.py                                       sprint final: CV anidada, curva de aprendizaje, regla Fábrica primero, finalista congelado
  └─ (clásicos previos) fe_*.py, transformadores.py, remuestreo.py, modelo_baseline.py, busqueda_hiperparametros.py, importancia.py, informe.py
 tests/     pruebas (pytest) · notebooks/ (EDA, FE, importancia, baseline, hiperparámetros, mejora del modelo, matriz) · docs/ · informe/
 ```
@@ -73,7 +75,7 @@ tests/     pruebas (pytest) · notebooks/ (EDA, FE, importancia, baseline, hiper
 > modelo generalice. La mejora que importa para la tesis requiere la muestra diversificada de la sección 4.4 del plan.
 
 ## 🧭 Matriz de consistencia
-Anexo 1 del plan v6: HG + P1–OE1–H1 … P4–OE4–H4, con trazabilidad al repositorio y observaciones de consistencia.
+Anexo 1 del plan v6: HG + P1–OE1–H1 … P4–OE4–H4 y **matriz de operacionalización de variables** (X, Y, Z con dimensiones, indicadores, escala, instrumento y criterio), con trazabilidad al repositorio y observaciones de consistencia. La hipótesis general se reformuló en la revisión final (observación del docente).
 📓 [`notebooks/Matriz_Consistencia.ipynb`](notebooks/Matriz_Consistencia.ipynb) · 📄 Word [`docs/Matriz_de_Consistencia.docx`](docs/Matriz_de_Consistencia.docx) ·
 📝 Markdown [`docs/matriz_consistencia.md`](docs/matriz_consistencia.md) · ✏️ fuente única `docs/matriz_consistencia.yaml`.
 

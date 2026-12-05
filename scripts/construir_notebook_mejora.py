@@ -103,6 +103,47 @@ print(f"• Mejor configuración por CV ({top.config}):  {top.cv_f1_macro_media:
 print(f"• Configuraciones con mejora ESTADÍSTICAMENTE DEMOSTRADA frente a S1 (Holm, α = 0,05): {n_mej} de {len(b)}")
 print("• Una diferencia menor que la desviación entre pliegues, o sin p Holm < 0,05, NO es una mejora demostrada.")
 print("• La mejora que sí cuenta para la tesis necesita la muestra diversificada de la sección 4.4 (cada categoría en varios lotes y fechas).")"""),
+        M("""## 5. Sprint final (S6): cierre de la mejora
+`python src/mejora_final.py` (≈ 3 min) responde lo que quedó abierto, sin nuevas búsquedas:
+
+| Pregunta | Prueba |
+|---|---|
+| ¿Cuánto del F1 del ganador es suerte de haberlo elegido entre 50 configuraciones? | **CV anidada**: el procedimiento de selección completo se repite dentro de cada pliegue externo |
+| ¿El límite es el algoritmo o los datos? | **Curva de aprendizaje** con 20 %–100 % del train de cada pliegue |
+| ¿Se puede priorizar Fábrica sin perder F1 macro? | Regla **Fábrica primero** (τ sobre P(Fábrica), elegido fuera de pliegue y con un criterio fijado antes de ver validación) |
+| ¿Qué queda congelado y cuánto rinde? | **Un** finalista (`configs/finalista_clasico.json`) evaluado una vez en validación, con IC por bootstrap estratificado (B = 5 000) |"""),
+        C("""cf = sorted((ROOT / "logs" / "mejora_final_runs").glob("*"))
+assert cf, "Primero ejecute: python src/mejora_final.py"
+F = cf[-1]
+an = pd.read_csv(F / "cv_anidada_resumen.csv"); curva = pd.read_csv(F / "curva_aprendizaje.csv")
+umb = pd.read_csv(F / "umbral_fabrica_oof.csv"); vic = pd.read_csv(F / "validacion_ic.csv"); vdif = pd.read_csv(F / "validacion_diferencias.csv")
+extra = json.loads((F / "validacion_extra.json").read_text(encoding="utf-8"))
+print(f"Corrida {F.name}")
+print("F1 · CV anidada (externa 5 × 3 sobre train)"); display(an.round(3))
+a = an.set_index("evaluacion")
+print(f"Optimismo del ganador elegido sin anidar: {a.loc['finalista fijo (no anidada)', 'f1_macro'] - a.loc['anidada: procedimiento completo', 'f1_macro']:+.3f}")"""),
+        C("""fig, ax = plt.subplots(1, 2, figsize=(11, 3.6))
+for (m, g), c in zip(curva.groupby("modelo"), ["#7a1f2b", "#888888"]):
+    ax[0].errorbar(g.n_train, g.f1_cv, yerr=g.f1_cv_std, marker="o", color=c, capsize=3, label=f"{m} · CV")
+    ax[0].plot(g.n_train, g.f1_train, ls=":", color=c, label=f"{m} · train")
+ax[0].axhline(0.85, ls="--", c="gray", lw=1); ax[0].set_xlabel("frutos de entrenamiento"); ax[0].set_ylabel("F1 macro")
+ax[0].set_title("Curva de aprendizaje"); ax[0].legend(fontsize=7)
+u = umb.dropna(subset=["tau"])
+ax[1].plot(u.tau, u.recall_fabrica, marker="o", color="#7a1f2b", label="recall de Fábrica")
+ax[1].plot(u.tau, u.f1_macro, marker="s", color="#888888", label="F1 macro")
+b0 = umb[umb.tau.isna()].iloc[0]
+ax[1].axhline(b0.recall_fabrica, ls=":", color="#7a1f2b", lw=1); ax[1].axhline(b0.f1_macro, ls=":", color="#888888", lw=1)
+if extra["tau"] is not None:
+    ax[1].axvline(extra["tau"], ls="--", c="black", lw=1)
+ax[1].set_xlabel("τ sobre P(Fábrica)"); ax[1].set_title("Regla Fábrica primero (fuera de pliegue; punteado = sin regla)"); ax[1].legend(fontsize=7)
+plt.tight_layout(); plt.show()
+print(f"Decisión: τ = {extra['tau']} -> {extra['motivo']}")"""),
+        C("""print("F4 · Evaluación única del finalista congelado en VALIDACIÓN (IC 95 %, bootstrap estratificado)")
+display(vic.round(3))
+print("Diferencia finalista − S1 (bootstrap pareado):"); display(vdif.round(3))
+m = extra["mcnemar"]; print(f"McNemar sobre la exactitud: b = {m['b']}, c = {m['c']}, p = {m['p']:.3f}")
+print("\\nValidación ya se había usado como control en sprints anteriores y la categoría coincide con la sesión (V de Cramér = 1,00):")
+print("estas cifras son una cota optimista y NO sustituyen la prueba congelada del sistema híbrido con la muestra diversificada.")"""),
     ]
     nb.metadata["kernelspec"] = {"display_name": "Python 3", "language": "python", "name": "python3"}
     salida.parent.mkdir(parents=True, exist_ok=True)

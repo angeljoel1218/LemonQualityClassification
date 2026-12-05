@@ -5,41 +5,32 @@
 titulo: "Matriz de consistencia"
 proyecto: "Sistema de visión por computadora basado en deep learning para la clasificación comercial post-cosecha del limón sutil en cinco categorías"
 autores: "Angel Joel Alvarado Crisanto · Javier Fernandez Purizaca"
-asesora: "Ph.D. Glen Dario Rodriguez Rafael"
-leyenda: "Fuente: Plan de tesis v6 (Tabla A1; hipótesis en la sección 3.3, variables en la Tabla 3.7 y ablaciones E1 a E5 en la Tabla 4.4). Los umbrales de la rúbrica (a1-a3, θ_def, h_am, p_am) son provisionales hasta ratificarlos tras la prueba piloto."
+asesor: "Ph.D. Glen Dario Rodriguez Rafael"
+leyenda: "Fuente: Plan de tesis v6 (Tabla A1; hipótesis en la sección 3.3, variables en la Tabla 3.7 y ablaciones E1 a E5 en la Tabla 4.4), con la hipótesis general reformulada según la observación del docente (revisión final, diciembre de 2026). Los códigos X, Y y Z remiten a la matriz de operacionalización. Los umbrales de la rúbrica (a1-a3, θ_def, h_am, p_am) son provisionales hasta ratificarlos tras la prueba piloto."
 
 general:
   problema: "¿En qué medida un sistema de visión por computadora con arquitectura híbrida (segmentación neuronal, estimación analítica de calibre y color, y regla jerárquica explicable) alcanza un desempeño de clasificación comercial post-cosecha del limón sutil, medido por el F1 macro frente a un estándar de referencia independiente, y cómo se compara con un clasificador directo y con operarios en ejercicio?"
-  objetivo: "Desarrollar un sistema de visión por computadora basado en Deep Learning y arquitectura híbrida para la clasificación comercial post-cosecha del limón sutil en cinco categorías (Extra, Primera, Segunda, Tercera y Fábrica), alcanzando un F1 macro igual o superior a 0,85 (límite inferior del IC del 95 %, bootstrap por fruto) frente a un estándar de referencia independiente, y estableciendo su precisión en la estimación del calibre, la mejora de sensibilidad mediante captura multi-vista, su desempeño frente a un clasificador directo de extremo a extremo y su concordancia respecto al desempeño de operarios clasificadores en condiciones controladas."
-  hipotesis: "El sistema de visión por computadora con arquitectura híbrida alcanza un F1 macro ≥ 0,85 (límite inferior del IC del 95 %, bootstrap por fruto) en la clasificación comercial del limón sutil, en un conjunto de prueba independiente y en condiciones controladas. Las comparaciones con el clasificador directo y con operarios se contrastan en H3 y H4."
+  objetivo: "Desarrollar un sistema de visión por computadora basado en Deep Learning y arquitectura híbrida para la clasificación comercial post-cosecha del limón sutil en cinco categorías (Extra, Primera, Segunda, Tercera y Fábrica), alcanzando un F1 macro igual o superior a 0,85 frente a un estándar de referencia independiente, y estableciendo su precisión en la estimación del calibre, la mejora de sensibilidad mediante captura multi-vista, su desempeño frente a un clasificador directo de extremo a extremo y su concordancia respecto al desempeño de operarios clasificadores en condiciones controladas."
+  hipotesis: "El sistema de visión por computadora con arquitectura híbrida clasifica el limón sutil post-cosecha de los centros de acopio de Olmos (Lambayeque) en sus cinco categorías comerciales con un desempeño alto (F1 macro ≥ 0,85) y concordante con el estándar de referencia experto, de modo que constituye una alternativa objetiva y explicable a la clasificación manual en condiciones controladas de captura."
   independientes:
-    - "Arquitectura del sistema: clasificador directo (ResNet-50, 5 vistas) frente a híbrida (segmentación neuronal + atributos analíticos + regla jerárquica)"
-    - "Preprocesamiento de brillo y color: ninguno; corrección de brillo; corrección de brillo y color"
-    - "Estrategia de balanceo: ninguna; pesos de clase; focal loss; aumento dirigido; combinación"
-    - "Número de vistas por fruto: 1 vista ecuatorial (0°) frente a 5 vistas (0°, 90°, 180°, 270° y pedúnculo)"
-    - "Condición de iluminación: controlada o con cambio moderado"
+    - "X. Sistema de visión por computadora con arquitectura híbrida (segmentación neuronal + atributos analíticos + regla jerárquica). Factores que se manipulan: X1 arquitectura (híbrida frente a clasificador directo ResNet-50 de 5 vistas; E2), X2 número de vistas (1 frente a 5; E1), X3 preprocesamiento de brillo y color (E3), X4 estrategia de balanceo (E4) y X5 condición de iluminación (E5)"
   dependientes:
-    - "Categoría comercial final: F1 macro, exactitud balanceada, recall por clase (en particular Fábrica), kappa"
-    - "Calibre estimado: MAE y RMSE en mm; acuerdo de categoría por calibre"
-    - "Segmentación y defectos: IoU, Dice, AP de máscara, sensibilidad por tipo de defecto"
-    - "Rendimiento y estabilidad: latencia mediana y percentil 95; porcentaje de frutos que conservan categoría"
+    - "Y. Clasificación comercial post-cosecha del limón sutil en cinco categorías. Dimensiones: Y1 desempeño global, Y2 precisión del calibre, Y3 detección de Fábrica, Y4 ventaja frente al clasificador directo, Y5 concordancia frente a operarios y Y6 rendimiento operativo"
   intervinientes:
-    - "Lote, fecha y prevalencia"
-    - "Fiabilidad del panel (kappa inter-evaluador y repetibilidad)"
-    - "Tiempo entre cosecha y captura"
-    - "Variabilidad de operarios (experiencia y turno; tiempo por fruto)"
+    - "Z1 lote, fecha y prevalencia · Z2 fiabilidad del estándar de referencia (panel) · Z3 tiempo entre cosecha y captura · Z4 características de los operarios · Z5 escala de captura por sesión (mm/px)"
   indicadores:
-    - "F1 macro ≥ 0,85 (límite inferior del IC95 %, bootstrap estratificado B = 5 000)"
-    - "Técnica: segmentación neuronal (YOLOv8-seg) + calibre y color analíticos + regla jerárquica"
+    - "Y1: F1 macro del sistema frente al estándar de referencia, en el conjunto de prueba congelado"
+    - "Criterio de contraste de la HG: límite inferior del IC 95 % (bootstrap estratificado por fruto, B = 5 000) ≥ 0,85; α = 0,05, contraste único"
+    - "Complementarios (descriptivos): exactitud balanceada, kappa, kappa ponderado y recall por clase"
 
 especificos:
   - id: "1"
     problema: "P1. ¿Cuál es la precisión de la estimación del calibre mediante segmentación neuronal y calibración píxel-milímetro (MAE, RMSE y exactitud dentro de una categoría adyacente) frente al calibrador vernier?"
     objetivo: "OE1. Determinar la precisión de la estimación del calibre ecuatorial del limón sutil mediante segmentación neuronal y calibración píxel-milímetro, alcanzando un error absoluto medio (MAE) no mayor de 0,50 mm, un RMSE no mayor de 0,70 mm y una exactitud dentro de una categoría adyacente igual o superior a 0,98, respecto a las mediciones realizadas con calibrador vernier."
     hipotesis: "H1. La estimación de calibre por segmentación calibrada alcanza MAE ≤ 0,50 mm (límite superior del IC del 95 % ≤ 0,50), RMSE ≤ 0,70 mm (límite superior del IC ≤ 0,70) y exactitud dentro de una categoría adyacente ≥ 0,98; la concordancia exacta se reporta sin umbral."
-    independientes: ["Método de estimación del calibre: d_est = máx(media 0°/180°, media 90°/270°) con escala píxel-milímetro por sesión"]
-    dependientes: ["Calibre: MAE y RMSE en mm; error cerca de los límites; exactitud en categoría adyacente"]
-    intervinientes: []
+    independientes: ["X (componente de medición): estimación del calibre d_est = máx(media 0°/180°, media 90°/270°) a partir de la máscara, con escala píxel-milímetro por sesión"]
+    dependientes: ["Y2. Precisión del calibre: MAE y RMSE en mm; error cerca de los límites; exactitud en categoría adyacente"]
+    intervinientes: ["Z5 escala de captura por sesión (mm/px)"]
     indicadores:
       - "MAE ≤ 0,50 mm; RMSE ≤ 0,70 mm; exactitud adyacente ≥ 0,98"
       - "Error reportado en 34,5; 35; 36; 37; 38; 39 y 42 mm"
@@ -49,8 +40,8 @@ especificos:
     problema: "P2. ¿En cuántos puntos porcentuales aumenta el recall de Fábrica al pasar de una vista (0°) a cinco vistas agregadas, sobre los mismos frutos?"
     objetivo: "OE2. Incrementar en al menos 15 puntos porcentuales el recall de la categoría Fábrica mediante la agregación de cinco vistas del limón sutil (0°, 90°, 180°, 270° y pedúnculo), respecto a la clasificación basada en una única vista ecuatorial (0°), sobre los mismos frutos del conjunto de prueba."
     hipotesis: "H2. La captura multi-vista incrementa en al menos 15 puntos porcentuales el recall de Fábrica respecto de una única vista ecuatorial (0°), sobre los mismos frutos de la prueba (límite inferior del IC del 95 % > 0; McNemar pareado con Holm)."
-    independientes: ["Número de vistas por fruto: 1 vista ecuatorial (0°) frente a 5 vistas (E1)"]
-    dependientes: ["Recall de Fábrica; sensibilidad por tipo de defecto (secundaria)"]
+    independientes: ["X2. Número de vistas por fruto: 1 vista ecuatorial (0°) frente a 5 vistas (E1)"]
+    dependientes: ["Y3. Detección de Fábrica: recall de Fábrica; sensibilidad por tipo de defecto (secundaria)"]
     intervinientes: []
     indicadores:
       - "Incremento ≥ 15 pp y límite inferior del IC95 % > 0"
@@ -60,8 +51,8 @@ especificos:
     problema: "P3. ¿Supera la arquitectura híbrida por atributos y regla jerárquica al clasificador directo end-to-end en F1 macro?"
     objetivo: "OE3. Obtener un F1 macro superior mediante la arquitectura híbrida desacoplada por atributos y regla comercial jerárquica, respecto a un clasificador directo de cinco categorías de extremo a extremo (end-to-end), utilizando las mismas particiones y condiciones experimentales, con una mejora de al menos 0,05 puntos de F1 macro como criterio de relevancia práctica."
     hipotesis: "H3. La arquitectura híbrida supera al clasificador directo en F1 macro (límite inferior del IC del 95 % de la diferencia, por bootstrap pareado, > 0; relevancia práctica si la diferencia es ≥ 0,05)."
-    independientes: ["Arquitectura: clasificador directo (ResNet-50, 5 vistas, promedio de logits) frente a híbrida (E2)"]
-    dependientes: ["Categoría final: F1 macro"]
+    independientes: ["X1. Arquitectura: clasificador directo (ResNet-50, 5 vistas, promedio de logits) frente a híbrida (E2)"]
+    dependientes: ["Y4. Ventaja frente al clasificador directo: diferencia de F1 macro (híbrido − directo)"]
     intervinientes: []
     indicadores:
       - "Diferencia de F1 macro (híbrido − directo): límite inferior del IC95 % > 0; diferencia puntual ≥ 0,05 = relevancia práctica"
@@ -71,14 +62,143 @@ especificos:
     problema: "P4. ¿Es la concordancia (κ) del sistema frente al estándar de referencia no inferior (δ = 0,05) a la de operarios en ejercicio, evaluados de forma pareada?"
     objetivo: "OE4. Alcanzar una concordancia del sistema automatizado frente al estándar experto independiente no inferior a la obtenida por los operarios clasificadores en ejercicio, con un margen de no inferioridad de 0,05 en el coeficiente kappa, evaluando ambos sobre los mismos frutos del conjunto de prueba."
     hipotesis: "H4. El kappa del sistema no es inferior al promedio de los operarios: límite inferior del IC del 95 % de κ_sis − κ_op ≥ −0,05 (δ = 0,05). La no inferioridad no implica superioridad."
-    independientes: ["Evaluador: sistema frente a operarios en ejercicio (al menos tres), sobre los mismos frutos"]
-    dependientes: ["Concordancia con el estándar de referencia (κ)"]
-    intervinientes: ["Variabilidad de operarios (experiencia y turno; tiempo por fruto)"]
+    independientes: ["Evaluador: sistema (X) frente a operarios en ejercicio (al menos tres), sobre los mismos frutos"]
+    dependientes: ["Y5. Concordancia frente a operarios: κ con el estándar de referencia (κ_sis − κ_op)"]
+    intervinientes: ["Z4 características de los operarios (experiencia y turno; tiempo por fruto)"]
     indicadores:
       - "κ_sis − κ_op ≥ −0,05 (límite inferior del IC95 %)"
       - "Análisis: bootstrap pareado por fruto; comparaciones por operario secundarias (McNemar con Holm)"
 
+# ---------------------------------------------------------------------------------------------------------------------
+# MATRIZ DE OPERACIONALIZACIÓN DE VARIABLES (revisión final). Cada dimensión remite a la hipótesis que la contrasta; los
+# códigos X, Y y Z son los que usa la matriz de consistencia. Los atributos de calibre, defecto y color que alimentan la regla
+# se operacionalizan en detalle en la Tabla 7 del plan (configs/proyecto.yaml: rubrica).
+operacionalizacion:
+  - codigo: "X"
+    tipo: "Independiente"
+    variable: "Sistema de visión por computadora con arquitectura híbrida"
+    definicion_conceptual: "Sistema que adquiere imágenes del fruto, aísla el fruto y sus defectos con una red neuronal de segmentación, estima de forma analítica el calibre, el color y la severidad de los defectos, y asigna la categoría comercial con una regla jerárquica explícita (primero Fábrica, después calibre)."
+    definicion_operacional: "YOLOv8-seg (Mask R-CNN como alternativa) entrenado con contornos y máscaras anotadas; calibración píxel-milímetro por sesión; regla comercial de la Tabla 7. Se manipula en cinco factores (E1 a E5) con captura en light box y cinco vistas por fruto."
+    dimensiones:
+      - codigo: "X1"
+        dimension: "Arquitectura de decisión"
+        indicadores: "Tipo de arquitectura: híbrida (segmentación + atributos + regla) / directa (ResNet-50, 5 vistas, promedio de logits)"
+        escala: "Nominal (2 niveles)"
+        instrumento: "Diseño experimental E2; mismas particiones y semillas (configs/E2_*.yaml)"
+        criterio: "Factor de H3"
+      - codigo: "X2"
+        dimension: "Captura multi-vista"
+        indicadores: "Número de vistas agregadas por fruto: 1 (0°) / 5 (0°, 90°, 180°, 270° y pedúnculo)"
+        escala: "Nominal (2 niveles)"
+        instrumento: "Protocolo de captura en light box; E1 sobre los mismos frutos"
+        criterio: "Factor de H2"
+      - codigo: "X3"
+        dimension: "Preprocesamiento de brillo y color"
+        indicadores: "Ninguno / corrección de brillo / corrección de brillo y color con carta de color"
+        escala: "Nominal (3 niveles)"
+        instrumento: "Carta de color por sesión; src/preprocesamiento.py (E3)"
+        criterio: "Exploratorio: IC 95 %, sin contraste"
+      - codigo: "X4"
+        dimension: "Estrategia de balanceo"
+        indicadores: "Ninguna / pesos de clase / focal loss / aumento dirigido / combinación"
+        escala: "Nominal (5 niveles)"
+        instrumento: "Configuración de entrenamiento del clasificador directo (E4)"
+        criterio: "Exploratorio: IC 95 %, sin contraste"
+      - codigo: "X5"
+        dimension: "Condición de iluminación"
+        indicadores: "Controlada / cambio moderado de luminancia (perturbación ±)"
+        escala: "Nominal (2 niveles)"
+        instrumento: "Perturbaciones de luminancia sobre validación (E5)"
+        criterio: "Exploratorio: % de frutos que conservan la categoría"
+      - codigo: "X6"
+        dimension: "Calidad de la segmentación (control del componente)"
+        indicadores: "IoU, Dice y AP de máscara del fruto y de los defectos"
+        escala: "Razón [0; 1]"
+        instrumento: "Contornos y máscaras anotados; segunda anotación del 10 % (IoU entre anotadores)"
+        criterio: "Control de calidad: IoU entre anotadores ≥ 0,70 (no es hipótesis)"
+  - codigo: "Y"
+    tipo: "Dependiente"
+    variable: "Clasificación comercial post-cosecha del limón sutil"
+    definicion_conceptual: "Asignación de cada fruto a una de las cinco categorías comerciales (Extra, Primera, Segunda, Tercera y Fábrica) según calibre ecuatorial, color y madurez, y condición superficial, conforme a la práctica de los centros de acopio de Olmos."
+    definicion_operacional: "Acuerdo, fruto por fruto, entre la categoría que asigna el sistema y la del estándar de referencia independiente (calibre medido con vernier y panel de tres agrónomos con adjudicación), medido en el conjunto de prueba congelado con las métricas de cada dimensión."
+    dimensiones:
+      - codigo: "Y1"
+        dimension: "Desempeño global de clasificación"
+        indicadores: "F1 macro (principal); exactitud balanceada, kappa y kappa ponderado (complementarios)"
+        escala: "Razón [0; 1]"
+        instrumento: "Matriz de confusión frente al estándar; bootstrap estratificado por fruto (B = 5 000)"
+        criterio: "HG: límite inferior del IC 95 % del F1 macro ≥ 0,85"
+      - codigo: "Y2"
+        dimension: "Precisión del calibre"
+        indicadores: "MAE y RMSE (mm); exactitud dentro de una categoría adyacente; error en 34,5 a 42 mm"
+        escala: "Razón (mm); proporción"
+        instrumento: "Calibrador vernier digital (0,01 mm), dos mediciones por fruto; Bland-Altman"
+        criterio: "H1: MAE ≤ 0,50 mm; RMSE ≤ 0,70 mm; adyacente ≥ 0,98"
+      - codigo: "Y3"
+        dimension: "Detección de la categoría Fábrica"
+        indicadores: "Recall de Fábrica con 5 vistas menos recall con 1 vista (pp)"
+        escala: "Razón (puntos porcentuales)"
+        instrumento: "Mismos frutos de Fábrica de la prueba; McNemar pareado y bootstrap pareado"
+        criterio: "H2: incremento ≥ 15 pp y límite inferior del IC 95 % > 0"
+      - codigo: "Y4"
+        dimension: "Ventaja frente al clasificador directo"
+        indicadores: "Diferencia de F1 macro (híbrido − directo)"
+        escala: "Razón [−1; 1]"
+        instrumento: "Bootstrap pareado estratificado (B = 5 000) sobre la prueba congelada"
+        criterio: "H3: límite inferior del IC 95 % > 0; relevancia práctica si ≥ 0,05"
+      - codigo: "Y5"
+        dimension: "Concordancia frente a operarios"
+        indicadores: "κ_sis − κ_op (κ_op: promedio de los operarios frente al estándar)"
+        escala: "Razón [−2; 2]"
+        instrumento: "Formato de clasificación de operarios (≥ 3 operarios, mismos frutos); bootstrap pareado por fruto"
+        criterio: "H4: límite inferior del IC 95 % ≥ −0,05 (δ = 0,05)"
+      - codigo: "Y6"
+        dimension: "Rendimiento operativo"
+        indicadores: "Latencia mediana y percentil 95 por fruto (ms)"
+        escala: "Razón (ms)"
+        instrumento: "Registro de tiempos de la API de inferencia"
+        criterio: "Requerimiento de ingeniería: ≤ 200 ms (no es hipótesis)"
+  - codigo: "Z"
+    tipo: "Interviniente (se controla)"
+    variable: "Condiciones del dato y de la evaluación"
+    definicion_conceptual: "Factores ajenos al sistema que pueden alterar la relación entre X e Y: procedencia del fruto, calidad del estándar de referencia, estado del fruto al capturarlo, perfil de los operarios y escala de captura."
+    definicion_operacional: "Se registran por fruto o por sesión y se controlan con el diseño muestral (cuotas y diversificación de la sección 4.4), con criterios mínimos de calidad y con la partición por fruto, lote y fecha."
+    dimensiones:
+      - codigo: "Z1"
+        dimension: "Lote, fecha y prevalencia"
+        indicadores: "% de cada categoría por lote y por fecha; número de lotes y de fechas"
+        escala: "Nominal; proporción"
+        instrumento: "Ficha de registro de captura; src/eda.py"
+        criterio: "≥ 3 lotes y ≥ 4 fechas; ningún lote o fecha > 35 % de una categoría"
+      - codigo: "Z2"
+        dimension: "Fiabilidad del estándar de referencia"
+        indicadores: "κ de Fleiss, AC1 de Gwet y repetibilidad del panel"
+        escala: "Razón [0; 1]"
+        instrumento: "Panel de tres agrónomos con rúbrica; 50 frutos reevaluados"
+        criterio: "κ de Fleiss ≥ 0,75; repetibilidad ≥ 0,80"
+      - codigo: "Z3"
+        dimension: "Tiempo entre cosecha y captura"
+        indicadores: "Horas desde la cosecha hasta la captura"
+        escala: "Razón (h)"
+        instrumento: "Ficha de registro por fruto"
+        criterio: "Dentro de la ventana máxima que fije el piloto"
+      - codigo: "Z4"
+        dimension: "Características de los operarios"
+        indicadores: "Experiencia (años), turno y tiempo por fruto (s)"
+        escala: "Razón; nominal"
+        instrumento: "Formato de clasificación de operarios"
+        criterio: "Se reportan; al menos tres operarios"
+      - codigo: "Z5"
+        dimension: "Escala de captura por sesión"
+        indicadores: "mm por píxel de cada sesión (lote × fecha)"
+        escala: "Razón (mm/px)"
+        instrumento: "Patrón de calibración fotografiado en cada sesión (data/raw/calibracion_sesiones.csv)"
+        criterio: "Toda sesión con escala propia; sin ella el calibre en mm no es medible y aparece el atajo de escala"
+
 observaciones:
+  - "Revisión final (diciembre de 2026), observación del docente: la hipótesis general repetía el detalle de las específicas (procedimiento de IC y bootstrap, enumeración de componentes y remisión a H3 y H4) y no estaba aterrizada en el problema. Se reformuló como una sola afirmación que responde al problema general: dice quién (el sistema híbrido), qué hace (clasifica en las cinco categorías comerciales), dónde (centros de acopio de Olmos, condiciones controladas), con qué resultado (F1 macro ≥ 0,85, concordante con el estándar experto) y para qué sirve (alternativa objetiva y explicable a la clasificación manual). El procedimiento de decisión pasó a la columna de indicadores como «criterio de contraste» y el desglose queda en H1–H4."
+  - "Consistencia vertical revisada: PG → OG → HG → Y1 (F1 macro) y Pi → OEi → Hi → dimensión Y(i+1) se corresponden uno a uno. Los códigos X1–X5 (factores de E1–E5), Y1–Y6 y Z1–Z5 enlazan esta matriz con la matriz de operacionalización. Para que objetivo general e hipótesis general queden al mismo nivel de generalidad, también se quitó del objetivo general el paréntesis del IC y del bootstrap."
+  - "Pendiente de sincronizar en el documento del plan: las secciones 1.1.3, 2.2 y el Anexo A de informe/plantilla conservan la redacción de P1 y de OE1–OE4 anterior a la v6 («Evaluar», «Comparar», «Contrastar»). En la plantilla ya se reemplazó la hipótesis general (3.3.1 y Anexo A) y se agregó su criterio de contraste."
   - "Alineación con el plan v6: HG + P1–P4, OE1–OE4 y H1–H4 se corresponden uno a uno. Respecto de la v4, el plan v6 reformula el objetivo general y los OE1–OE4 como resultados verificables (Determinar, Incrementar, Obtener, Alcanzar) y redefine P1 (MAE, RMSE y exactitud adyacente); las hipótesis H1–H4, los criterios de aceptación y los experimentos no cambian. La versión anterior del repositorio usaba ocho hipótesis (H1–H8), una red multitarea y B = 1 000; todo eso quedó reemplazado."
   - "Familias de contraste (sección 3.3): la hipótesis general se evalúa sola (α = 0,05) y {H1, H2, H3, H4} con corrección de Holm. Los tamaños de muestra se calcularon con el α nominal sin ajustar, por lo que la potencia efectiva de los contrastes más exigentes es algo menor."
   - "Los experimentos E1 (H2) y E2 (H3) son confirmatorios; E3, E4 y E5 son exploratorios y se eligen solo con el conjunto de validación. La prueba se evalúa una sola vez con modelos y umbrales congelados (src/protocolo.py)."
@@ -97,5 +217,6 @@ trazabilidad:   # estado del repositorio frente a cada hipótesis (editar al ava
   - ["H4 / OE4", "Sistema frente a operarios: κ_sis − κ_op, no inferioridad con δ = 0,05", "src/operarios.py, src/estadistica.py, src/contrastes.py", "Pendiente"]
   - ["Ablaciones exploratorias (E3, E4, E5)", "Preprocesamiento, balanceo y perturbaciones de luminancia, solo con validación", "src/preprocesamiento.py, src/entrenar_directo.py, src/experimentos.py", "Pendiente"]
   - ["Hipótesis general", "F1 macro ≥ 0,85 (límite inferior del IC95 %, bootstrap estratificado B = 5 000) sobre la prueba congelada", "src/contrastes.py (contraste_general), src/protocolo.py", "Pendiente"]
-  - ["Mejora del modelo (indicaciones del docente)", "Escalera de mejora pareada: datos sin atajo de escala, feature engineering, hiperparámetros, otros algoritmos y arquitectura jerárquica; diagnóstico de atajos de sesión", "src/mejora_modelo.py, src/modelo_jerarquico.py, docs/mejora_modelo.md", "Parcial"]
+  - ["Mejora del modelo (indicaciones del docente)", "Escalera de mejora pareada: datos sin atajo de escala, feature engineering, hiperparámetros, otros algoritmos y arquitectura jerárquica; diagnóstico de atajos de sesión", "src/mejora_modelo.py, src/modelo_jerarquico.py, docs/mejora_modelo.md", "Implementado"]
+  - ["Sprint final de mejora (S6)", "CV anidada (0,899 frente a 0,922 sin anidar), curva de aprendizaje (sigue subiendo: el límite son los datos), regla Fábrica primero (τ = 0,25) y finalista clásico congelado (validación: F1 macro 0,918 [0,851; 0,973]; cota optimista, track clásico)", "src/mejora_final.py, configs/finalista_clasico.json, logs/mejora_final_runs/, docs/mejora_modelo.md §7", "Implementado"]
   - ["Potencia estadística (Anexo 2)", "Simulación Monte Carlo reproducible con semillas fijas", "src/potencia.py", "Parcial"]

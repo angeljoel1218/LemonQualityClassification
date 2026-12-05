@@ -22,6 +22,22 @@ ROOT = Path(__file__).resolve().parents[1]
 ENCABEZADO = ["Problema", "Objetivos", "Hipótesis", "Variables (independientes y dependientes)", "Indicadores"]
 ANCHOS = [4.7, 5.8, 4.6, 5.6, 5.6]                      # cm (suma 26.3; util en A4 horizontal con 1.4 cm de margen = 26.9)
 COLOR_ESTADO = {"Implementado": "DDEEDD", "Parcial": "FFF1CC", "Pendiente": "F6D5D5"}
+ENC_OPER = ["Variable", "Definición conceptual", "Definición operacional", "Dimensión", "Indicadores", "Escala / unidad",
+            "Instrumento / técnica", "Criterio (hipótesis)"]
+ANCHOS_OPER = [2.9, 3.9, 3.9, 2.7, 3.8, 2.1, 3.7, 3.6]   # cm (suma 26.6)
+
+
+def filas_operacionalizacion(d: dict) -> list:
+    """Una fila por dimensión: (variable, def. conceptual, def. operacional, dimensión, indicadores, escala, instrumento, criterio,
+    n_dimensiones_de_la_variable, es_primera_fila). Las tres primeras columnas se combinan por variable en Word y HTML."""
+    out = []
+    for v in d.get("operacionalizacion", []):
+        nombre = f"{v['codigo']}. {v['variable']} ({v['tipo'].lower()})"
+        for i, dm in enumerate(v["dimensiones"]):
+            out.append(dict(variable=nombre, conceptual=v["definicion_conceptual"], operacional=v["definicion_operacional"],
+                            dimension=f"{dm['codigo']}. {dm['dimension']}", indicadores=dm["indicadores"], escala=dm["escala"],
+                            instrumento=dm["instrumento"], criterio=dm["criterio"], n=len(v["dimensiones"]), primera=i == 0))
+    return out
 
 
 # ------------------------------------------------------------------------------------ contenido por celda
@@ -79,12 +95,39 @@ def tabla_html(d: dict, tipo: str) -> str:
     return f'<table style="width:100%;table-layout:fixed"><thead><tr>{cab}</tr></thead><tbody>{"".join(cuerpo)}</tbody></table>'
 
 
+def tabla_operacionalizacion_html(d: dict) -> str:
+    import html
+    cab = "".join(f'<th style="text-align:left;vertical-align:top;background:#F5E6E8">{h}</th>' for h in ENC_OPER)
+    cuerpo = []
+    for f in filas_operacionalizacion(d):
+        tds = ""
+        if f["primera"]:
+            for k in ("variable", "conceptual", "operacional"):
+                b = (lambda t: f"<b>{t}</b>") if k == "variable" else (lambda t: t)
+                tds += f'<td rowspan="{f["n"]}" valign="top" style="text-align:left;vertical-align:top;font-size:0.85em">{b(html.escape(f[k]))}</td>'
+        for k in ("dimension", "indicadores", "escala", "instrumento", "criterio"):
+            tds += f'<td valign="top" style="text-align:left;vertical-align:top;font-size:0.85em">{html.escape(f[k])}</td>'
+        cuerpo.append(f"<tr>{tds}</tr>")
+    return f'<table style="width:100%"><thead><tr>{cab}</tr></thead><tbody>{"".join(cuerpo)}</tbody></table>'
+
+
+def operacionalizacion_markdown(d: dict) -> str:
+    L = ["| " + " | ".join(ENC_OPER) + " |", "|" + "---|" * len(ENC_OPER)]
+    for f in filas_operacionalizacion(d):
+        pri = f["primera"]
+        celdas = [f"**{f['variable']}**" if pri else "", f["conceptual"] if pri else "", f["operacional"] if pri else "",
+                  f["dimension"], f["indicadores"], f["escala"], f["instrumento"], f["criterio"]]
+        L.append("| " + " | ".join(c.replace("|", "\\|") for c in celdas) + " |")
+    return "\n".join(L)
+
+
 def partes_markdown(d: dict) -> dict:
     """Fragmentos para el notebook: la matriz (general y especificos) como tablas HTML con alineacion superior;
     trazabilidad y observaciones como markdown."""
     traz = ["| Hipótesis / objetivo | Qué lo contrasta | Evidencia en el repositorio | Estado |", "|---|---|---|---|"]
     traz += ["| " + " | ".join(r) + " |" for r in d["trazabilidad"]]
     return dict(general=tabla_html(d, "general"), especificos=tabla_html(d, "especificos"), trazabilidad="\n".join(traz),
+                operacionalizacion=tabla_operacionalizacion_html(d),
                 observaciones="\n".join(f"{i}. {o}" for i, o in enumerate(d["observaciones"], 1)))
 
 
@@ -93,16 +136,18 @@ def a_markdown(d: dict, anexo: bool = False) -> str:
     br = lambda partes: "<br>".join(f"**{t}**" if n else t for t, n in partes).replace("|", "\\|")
     h1, h2 = ("## Anexo A. Matriz de consistencia\n", "###") if anexo else (f"# {d['titulo']}\n", "##")
     L = [h1, f"**Proyecto:** {d['proyecto']}  ", f"**Autores:** {d['autores']}  ",
-         f"**Asesora:** {d['asesora']}\n", f"*{d['leyenda']}*\n",
+         f"**Asesor:** {d['asesor']}\n", f"*{d['leyenda']}*\n",
          "| " + " | ".join(ENCABEZADO) + " |", "|" + "---|" * 5]
     for tipo, c in filas(d):
         if tipo == "banda":
             L.append(f"| **{c}** | | | | |")
         else:
             L.append("| " + " | ".join(br(x) for x in c) + " |")
+    if d.get("operacionalizacion"):
+        L += ["", f"{h2} Matriz de operacionalización de variables\n", operacionalizacion_markdown(d)]
     L += ["", f"{h2} Trazabilidad con el repositorio\n", "| Hipótesis / objetivo | Qué lo contrasta | Evidencia en el repositorio | Estado |", "|---|---|---|---|"]
     L += ["| " + " | ".join(r) + " |" for r in d["trazabilidad"]]
-    L += ["", f"{h2} Observaciones de consistencia (para revisar con la asesora)\n"]
+    L += ["", f"{h2} Observaciones de consistencia (para revisar con el asesor)\n"]
     L += [f"{i}. {o}" for i, o in enumerate(d["observaciones"], 1)]
     return "\n".join(L) + "\n"
 
@@ -144,7 +189,7 @@ def construir_en(doc, d: dict, con_titulo: bool = True):
     p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.add_run(d["proyecto"]).italic = True
     p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p.add_run(f"{d['autores']}  ·  Asesora: {d['asesora']}").font.size = Pt(9)
+    p.add_run(f"{d['autores']}  ·  Asesor: {d['asesor']}").font.size = Pt(9)
     p = doc.add_paragraph(); r = p.add_run(d["leyenda"]); r.italic = True; r.font.size = Pt(8)
 
     tb = doc.add_table(rows=1, cols=5); tb.style = "Table Grid"; tb.autofit = False
@@ -161,6 +206,33 @@ def construir_en(doc, d: dict, con_titulo: bool = True):
             for j, partes in enumerate(cont):
                 llenar(row.cells[j], partes); row.cells[j].width = Cm(ANCHOS[j])
 
+    if d.get("operacionalizacion"):
+        doc.add_page_break()
+        doc.add_heading("Matriz de operacionalización de variables", 2 if not con_titulo else 1)
+        to = doc.add_table(rows=1, cols=len(ENC_OPER)); to.style = "Table Grid"; to.autofit = False
+        for j, h in enumerate(ENC_OPER):
+            c = to.rows[0].cells[j]; llenar(c, [(h, True)], 8.5, RGBColor(255, 255, 255), centro=True); fill(c, "7A1F2B")
+            c.width = Cm(ANCHOS_OPER[j])
+        fila_props(to.rows[0], header=True)
+        inicio = None
+        for f in filas_operacionalizacion(d):
+            row = to.add_row(); fila_props(row)
+            for j, w in enumerate(ANCHOS_OPER):
+                row.cells[j].width = Cm(w)
+            if f["primera"]:
+                inicio = len(to.rows) - 1
+                llenar(row.cells[0], [(f["variable"], True)], 7.5); fill(row.cells[0], "F5E6E8")
+                llenar(row.cells[1], [(f["conceptual"], False)], 7.5)
+                llenar(row.cells[2], [(f["operacional"], False)], 7.5)
+            for j, k in enumerate(("dimension", "indicadores", "escala", "instrumento", "criterio"), start=3):
+                llenar(row.cells[j], [(f[k], k == "dimension")], 7.5)
+            if f["primera"] is False and len(to.rows) - 1 - inicio == f["n"] - 1:      # última dimensión: combina la variable
+                for j in range(3):
+                    to.cell(inicio, j).merge(to.cell(len(to.rows) - 1, j))
+        doc.add_paragraph().add_run("Nota. X1–X5 son los factores de los experimentos E1–E5; X6 y Y6 son criterios de control y de "
+                                    "ingeniería, no hipótesis. Los atributos de calibre, defecto y color que usa la regla comercial se "
+                                    "operacionalizan en la Tabla 7 del plan.").font.size = Pt(8)
+
     doc.add_page_break()
     doc.add_heading("Trazabilidad con el repositorio", 2 if not con_titulo else 1)
     t2 = doc.add_table(rows=1, cols=4); t2.style = "Table Grid"; t2.autofit = False
@@ -173,7 +245,7 @@ def construir_en(doc, d: dict, con_titulo: bool = True):
         for j, v in enumerate(r_):
             llenar(row.cells[j], [(v, j == 0 or j == 3)], 8.5); row.cells[j].width = Cm(an[j])
         fill(row.cells[3], COLOR_ESTADO.get(r_[3], "FFFFFF"))
-    doc.add_heading("Observaciones de consistencia (para revisar con la asesora)", 2 if not con_titulo else 1)
+    doc.add_heading("Observaciones de consistencia (para revisar con el asesor)", 2 if not con_titulo else 1)
     for o in d["observaciones"]:
         doc.add_paragraph(o, style="List Number")
 

@@ -1,0 +1,39 @@
+# =====================================================================================================================
+# SPRINT FINAL DE MEJORA DEL MODELO (S6). Cierra la escalera de docs/mejora_modelo.md sin abrir nuevas búsquedas:
+#   F1  CV anidada: estimación honesta del PROCEDIMIENTO de selección (corrige el sesgo del ganador entre 50 configuraciones)
+#   F2  Curva de aprendizaje: ¿el límite actual es el algoritmo o la cantidad/diversidad de datos?
+#   F3  Regla "Fábrica primero": umbral sobre P(Fábrica) elegido con predicciones fuera de pliegue (solo train)
+#   F4  Congelamiento de UN finalista y evaluación única en validación (IC bootstrap estratificado, B = 5 000) frente a S1
+# Mismo protocolo: partición congelada, selección solo con train, VAL como control, TEST sin tocar.
+# Uso:  python src/mejora_final.py            (≈ 8-10 min con 2 núcleos)      python src/mejora_final.py --rapido
+# =====================================================================================================================
+corrida_mejora: "20261127_011215"   # corrida de src/mejora_modelo.py de la que salen los hiperparámetros del finalista
+semillas: [11, 23, 37]
+cv_folds: 5
+positivo: Fabrica
+n_jobs: 2
+conjunto: "A"                       # elegido en el sprint anterior solo con train (A sin variables en mm)
+
+# F1 · CV anidada (externa 5 × 3 semillas sobre train; interna 3 pliegues)
+anidada:
+  modelos: [svm, knn, mlp, et]      # los cuatro mejores algoritmos del sprint anterior
+  presupuesto_interno: 12           # candidatos por algoritmo dentro de cada pliegue externo
+  pliegues_internos: 3
+  k_votacion: 3
+
+# F2 · curva de aprendizaje
+curva:
+  fracciones: [0.2, 0.35, 0.5, 0.65, 0.8, 1.0]
+
+# F3 · regla "Fábrica primero" (análogo de la regla jerárquica: Fábrica se decide antes que el calibre)
+umbral_fabrica:
+  rejilla: [0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50]
+  # se adopta solo si, fuera de pliegue, sube el recall de Fábrica en al menos `ganancia_min_recall`
+  # y no baja el F1 macro más de `perdida_max_f1`; entre los admisibles se toma el de mayor F1 macro (así no se dispara el
+  # falso Fábrica, que manda fruta buena a industria). Criterio fijado ANTES de mirar validación.
+  ganancia_min_recall: 0.03
+  perdida_max_f1: 0.005
+
+# F4 · evaluación única en validación
+bootstrap_B: 5000
+semilla_bootstrap: 20261112

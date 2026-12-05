@@ -1,0 +1,73 @@
+{
+  "nombre": "finalista_clasico_S6",
+  "tipo": "votacion suave + regla Fabrica primero",
+  "conjunto": "A",
+  "excluye_variables_mm": true,
+  "columnas": [
+    "diam_ecu_px",
+    "long_polar_px",
+    "aspecto",
+    "area_px",
+    "circularidad",
+    "solidez",
+    "excentricidad",
+    "asimetria_cv_diam",
+    "ped_diam_px",
+    "ped_circularidad",
+    "ped_area_ratio",
+    "L_media",
+    "a_media",
+    "b_media",
+    "L_std",
+    "a_std",
+    "b_std",
+    "L_p10",
+    "L_p90",
+    "entropia_L",
+    "disp_b_vistas",
+    "defecto_max",
+    "defecto_media",
+    "n_vistas_defecto",
+    "mancha_max",
+    "n_manchas_total",
+    "lap_var",
+    "grad_media"
+  ],
+  "tau_fabrica": 0.25,
+  "miembros": [
+    {
+      "modelo": "svm",
+      "candidato": "svm#05",
+      "params": {
+        "C": 12.703050928884263,
+        "gamma": 0.06841468198007868,
+        "balanceo": "ninguno"
+      }
+    },
+    {
+      "modelo": "mlp",
+      "candidato": "mlp#10",
+      "params": {
+        "hidden_layer_sizes": [
+          128
+        ],
+        "alpha": 0.006709839135239738,
+        "learning_rate_init": 0.0009313851840734772,
+        "balanceo": "ninguno"
+      }
+    },
+    {
+      "modelo": "knn",
+      "candidato": "knn#13",
+      "params": {
+        "n_neighbors": 3,
+        "weights": "uniform",
+        "p": 1,
+        "balanceo": "ninguno"
+      }
+    }
+  ],
+  "origen": "logs/mejora_runs/20261127_011215/hpo_mejores.csv (seleccion solo con train)",
+  "huella_particion": "cbd680356a79",
+  "huella": "4f85b5cbaa05"
+}

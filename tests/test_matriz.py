@@ -139,3 +139,31 @@ def test_evidencia_actual_mide_lo_que_se_puede_y_marca_pendiente_lo_demas(tmp_pa
     assert {"H1", "H2", "H3", "H4", "General"} <= hs and "H8" not in hs
     # sin corrida de resultados, la prueba esta pendiente (no se inventan cifras)
     assert est("H1", "MAE") == "Pendiente" and est("H3", "F1 macro") == "Pendiente" and est("General", "F1 macro") == "Pendiente"
+
+
+# ------------------------------------------------------------------ operacionalización (revisión final)
+def test_la_operacionalizacion_cubre_todas_las_hipotesis_y_esta_completa():
+    op = D["operacionalizacion"]
+    assert [v["codigo"] for v in op] == ["X", "Y", "Z"]
+    for v in op:
+        assert v["definicion_conceptual"] and v["definicion_operacional"]
+        for dm in v["dimensiones"]:
+            assert all(dm[k] for k in ("codigo", "dimension", "indicadores", "escala", "instrumento", "criterio")), dm["codigo"]
+    criterios = " ".join(dm["criterio"] for v in op for dm in v["dimensiones"])
+    for h in ("HG", "H1", "H2", "H3", "H4"):
+        assert f"{h}:" in criterios, h
+
+
+def test_la_hipotesis_general_no_repite_el_detalle_de_las_especificas():
+    hg = D["general"]["hipotesis"]
+    for detalle in ("bootstrap", "IC del 95", "H3", "H4", "MAE", "recall", "kappa", "vistas"):
+        assert detalle not in hg, detalle
+    assert "Olmos" in hg and "0,85" in hg                     # aterrizada y contrastable
+    assert any("Criterio de contraste" in i for i in D["general"]["indicadores"])
+
+
+def test_los_codigos_de_la_matriz_existen_en_la_operacionalizacion():
+    codigos = {dm["codigo"] for v in D["operacionalizacion"] for dm in v["dimensiones"]}
+    texto = str(D["general"]) + str(E)
+    for c in re.findall(r"\b([XYZ]\d)\b", texto):
+        assert c in codigos, c
