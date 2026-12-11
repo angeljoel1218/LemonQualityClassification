@@ -1,6 +1,6 @@
 # 🍋 Clasificación comercial post-cosecha de limón sutil con visión por computadora
 
-Proyecto de investigación (Maestría en IA – UNI), **alineado con el Plan de tesis v6** (`Plan_de_Tesis_Limon_UNI_v6`).
+Proyecto de investigación (Maestría en IA – UNI), **alineado con el Plan de tesis v6** (`Plan_de_Tesis_Limon_UNI_v6`); la validación experimental usa la numeración de experimentos del **plan v7** (E1–E6).
 Sistema **híbrido**: una red neuronal **solo segmenta** (YOLOv8-seg; Mask R-CNN como único candidato alternativo); el **calibre**, el **color** y la
 **categoría** (Extra, Primera, Segunda, Tercera, Fábrica) salen de procedimientos analíticos y de una **regla jerárquica** explicable. Se compara con un
 **clasificador directo** (ResNet-50, 5 vistas con pesos compartidos, promedio de logits) y con **operarios**. Curso: Proyecto de Investigación II (MIA 403).
@@ -46,13 +46,15 @@ python -m pytest -q                      # verifica el entorno (no necesita GPU 
 | 13 | **Completar el informe Word** | `python src/informe_parcial.py --mes noviembre --docente "Nombre"` |
 | — | **Mejora del modelo** (datos, feature engineering, hiperparámetros, otros algoritmos/arquitectura; solo train/val) | `python src/mejora_modelo.py` (`--rapido` para probar) |
 | — | **Sprint final de mejora (S6)**: CV anidada, curva de aprendizaje, regla Fábrica primero y finalista congelado | `python src/mejora_final.py` → `configs/finalista_clasico.json` |
+| — | **Validación experimental (último sprint, semanas 13–14)**: ablación de componentes (E2/E2b), robustez (E6), estabilidad, latencia, **análisis de errores y slicing** | `python src/validacion_experimental.py` → [`docs/validacion_experimental.md`](docs/validacion_experimental.md) |
+| — | **Despliegue mínimo** (semana 14): exportar el finalista congelado con validación de entradas y revisión manual | `python src/despliegue_clasico.py exportar` · `... clasificar --fruto LIM105` → [`docs/plan_despliegue.md`](docs/plan_despliegue.md) |
 | — | Simulación de potencia (Anexo 2/F) · API · matriz | `python src/potencia.py` · `uvicorn src.api_inferencia:app` · `python src/matriz_consistencia.py` |
 
 ---
 
 ## 🗂️ Estructura
 ```
-configs/   proyecto.yaml, fe.yaml, baseline.yaml, hiperparametros.yaml, mejora.yaml, [umbrales_congelados.json, modelos_congelados.json, sesiones.yaml]
+configs/   proyecto.yaml, fe.yaml, baseline.yaml, hiperparametros.yaml, mejora.yaml, validacion_experimental.yaml, [umbrales_congelados.json, modelos_congelados.json, sesiones.yaml]
 data/      raw/ (imágenes y CSV), processed/ (índices, features, partición + particion_meta.json), anotaciones/, yolo/
 src/
  ├─ config.py · regla_comercial.py · atributos.py          parámetros, regla jerárquica (S, P_am, intervalos), calibre d_est y agregación
@@ -67,12 +69,23 @@ src/
  ├─ informe_parcial.py · docx_util.py · matriz_consistencia.py · api_inferencia.py
  ├─ mejora_modelo.py · modelo_jerarquico.py                escalera de mejora (datos → FE → hiperparámetros → algoritmos → arquitectura) y clasificador en dos etapas
  ├─ mejora_final.py                                       sprint final: CV anidada, curva de aprendizaje, regla Fábrica primero, finalista congelado
+ ├─ validacion_experimental.py · validacion_experimental_figuras.py   último sprint: ablación, robustez, estabilidad/latencia, errores y slicing
+ ├─ despliegue_clasico.py                                 despliegue mínimo del finalista (models/ + manifiesto con SHA-256)
  └─ (clásicos previos) fe_*.py, transformadores.py, remuestreo.py, modelo_baseline.py, busqueda_hiperparametros.py, importancia.py, informe.py
 tests/     pruebas (pytest) · notebooks/ (EDA, FE, importancia, baseline, hiperparámetros, mejora del modelo, matriz) · docs/ · informe/
 ```
 
 > ⚠️ Con las sesiones actuales cada categoría sale casi de una sola sesión de captura (V de Cramér = 1,00): un F1 alto en validación cruzada **no** prueba que el
 > modelo generalice. La mejora que importa para la tesis requiere la muestra diversificada de la sección 4.4 del plan.
+
+## ✅ Modelo a utilizar
+`configs/finalista_clasico.json` (huella `143e2f073c56`): votación suave de **SVM + Extra-Trees + MLP**, **cada uno con sus propias variables, preprocesamiento e hiperparámetros** (perfiles en `configs/mejora.yaml → modelos`), más la regla *Fábrica primero* (τ = 0,35). Estimación honesta (CV anidada): F1 macro ≈ 0,898; validación 0,863 [0,780; 0,932]. Uso: `python src/despliegue_clasico.py exportar` → `models/finalista_clasico.joblib`. Detalle en [`docs/mejora_modelo.md`](docs/mejora_modelo.md) (sección 0) y [`notebooks/Mejora_Modelo.ipynb`](notebooks/Mejora_Modelo.ipynb).
+
+## 🧪 Validación experimental (último sprint)
+Catálogo de experimentos del último Sprint + análisis de errores y slicing, sobre el modelo congelado.
+**Ablación (X1):** el F1 macro baja de forma monótona con menos vistas (−0,076 con una sola, peor en los 15 pliegues) y el modelo depende sobre todo del **color**, no del calibre ni del defecto (señal del atajo de sesión).
+**H2 (recall de Fábrica 5 vs 1 vista):** sin apoyo con la muestra actual (resultado negativo sustentado). **Robustez (X2):** tolera variaciones pequeñas; una sola vista o L* ±10 cambian la categoría del 8–22 % de los frutos.
+**Slicing (X4):** el error es 11,5 % en la única sesión con dos categorías (L3) frente a 4–7 % en las demás; con confianza ≥ 0,9 no hay errores. 📄 [`docs/validacion_experimental.md`](docs/validacion_experimental.md) · 📓 [`notebooks/Validacion_Experimental.ipynb`](notebooks/Validacion_Experimental.ipynb) · 🚀 [`docs/plan_despliegue.md`](docs/plan_despliegue.md)
 
 ## 🧭 Matriz de consistencia
 Anexo 1 del plan v6: HG + P1–OE1–H1 … P4–OE4–H4 y **matriz de operacionalización de variables** (X, Y, Z con dimensiones, indicadores, escala, instrumento y criterio), con trazabilidad al repositorio y observaciones de consistencia. La hipótesis general se reformuló en la revisión final (observación del docente).

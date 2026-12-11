@@ -1,0 +1,64 @@
+# =====================================================================================================================
+# VALIDACIÓN EXPERIMENTAL DE LA SOLUCIÓN (último sprint, PI2 semanas 13-14): CONSOLIDACIÓN DEL MODELO CONGELADO
+# Catálogo de experimentos del docente. Punto de comparación = MEJOR CONFIGURACIÓN ESTABLE del sprint anterior:
+#   configs/finalista_clasico.json (votación suave de los 3 mejores algoritmos, cada uno con sus variables, su preprocesamiento y sus
+#   hiperparámetros, + regla "Fábrica primero")
+#
+#   X1  ABLACIÓN DE COMPONENTES (obligatorio)   ¿qué aporta cada componente? -> vistas (E2/E2b, H2), grupos de variables,
+#                                                miembros del ensamble y regla de Fábrica. Se REENTRENA cada variante.
+#   X2  ROBUSTEZ / DETERIORO CONTROLADO (opc.)   modelo CONGELADO; se deterioran las entradas de VALIDACIÓN: vistas perdidas
+#                                                (E2 tal como lo define el plan), escala/distancia de cámara, luminancia (E6),
+#                                                dominante de color en b*, ruido de medición y subdetección de defectos.
+#   X3  ESTABILIDAD Y EFICIENCIA (transversal)   10 semillas del finalista; latencia p50/p95 por fruto (extracción + clasificación).
+#   X4  ANÁLISIS DE ERRORES Y SLICING            predicciones fuera de pliegue (train) + validación; error por segmentos.
+# Reglas (sección 15 del catálogo): mismos frutos, métricas y protocolo entre variantes; selección SOLO con train; VAL es
+# control (una evaluación por variante); TEST no se toca; semillas registradas.
+# Uso:  python src/validacion_experimental.py          (≈ 4-6 min con 2 núcleos)     python src/validacion_experimental.py --rapido
+# =====================================================================================================================
+semillas: [11, 23, 37]
+cv_folds: 5
+positivo: Fabrica
+n_jobs: 2
+bootstrap_B: 5000
+semilla_bootstrap: 20261211
+alfa: 0.05
+
+# X1 · ablación (cada variante cambia UNA cosa respecto del finalista y se reentrena con los mismos pliegues)
+ablacion:
+  vistas:                                   # E2b del plan: entrenar e inferir con menos vistas
+    "4 ecuatoriales (sin pedúnculo)": ["0", "90", "180", "270"]
+    "2 ortogonales (0°, 90°)": ["0", "90"]
+    "0° + pedúnculo": ["0", "pedunculo"]
+    "1 vista ecuatorial (0°)": ["0"]
+  grupos: [Calibre, Forma, Color, Defecto, Textura]   # se retira una dimensión agronómica (fe_columnas.DIMENSIONES)
+  miembros: todos                                # votación sin uno de sus miembros (todos los del finalista, uno por vez)
+  sin_regla_fabrica: true                        # τ = None (argmax)
+
+# X2 · robustez (modelo congelado, entrada de VALIDACIÓN deteriorada). Las perturbaciones aleatorias se repiten `repeticiones` veces.
+robustez:
+  repeticiones: 20
+  vistas_disponibles:                       # inferencia con menos vistas (el modelo se entrenó con 5)
+    "4 ecuatoriales": ["0", "90", "180", "270"]
+    "2 ortogonales": ["0", "90"]
+    "1 vista (0°)": ["0"]
+  vistas_aleatorias_perdidas: [1, 2]        # se pierden k vistas al azar por fruto (falla de captura)
+  escala: [0.90, 0.95, 0.98, 1.02, 1.05, 1.10]   # factor de distancia/zoom de cámara: longitudes ×s, áreas ×s²
+  luminancia: [-10, -5, -2, 2, 5, 10]       # desplazamiento de L* (E6, perturbaciones leves de luminancia)
+  dominante_b: [-6, -3, 3, 6]               # desplazamiento de b* (balance de blancos): amarillo aparente
+  ruido_sigma: [0.05, 0.10, 0.20, 0.40]     # ruido gaussiano = sigma × desviación estándar de train de cada variable
+  defecto_factor: [0.25, 0.50, 0.75, 1.50]  # área de defecto detectada ×f en cada vista (sub/sobredetección del segmentador)
+
+# X3 · estabilidad y eficiencia
+estabilidad:
+  semillas: [11, 23, 37, 41, 53, 67, 79, 83, 97, 101]
+latencia:
+  repeticiones: 30                          # predicciones repetidas de un fruto para medir p50/p95 de la clasificación
+  limite_ms: 200                            # requerimiento operacional del plan (nota de la Tabla 3.6)
+
+# X4 · análisis de errores y slicing
+errores:
+  top_casos: 25                             # casos fallidos que se listan para revisión visual de las imágenes
+  min_n_segmento: 8                         # segmentos con menos frutos se reportan pero no se marcan
+  confianza_bins: [0.0, 0.5, 0.7, 0.9, 1.01]
+  cobertura: [1.0, 0.95, 0.9, 0.85, 0.8, 0.7]    # predicción selectiva: se derivan a revisión manual los de menor confianza
+  tolerancia_frontera_mm: 0.5               # fruto "fronterizo" si su calibre de referencia está a < 0,5 mm de un corte

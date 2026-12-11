@@ -89,15 +89,16 @@ def candidatos(modelo: str, cfg: dict, n: int, semilla: int) -> list:
     return out
 
 
-def construir(modelo: str, cand: dict, cols, conj: str, semilla: int, cfg_pipe: dict):
-    """Pipeline sin fuga con los hiperparametros del candidato. El balanceo por remuestreo envuelve al clasificador."""
+def construir(modelo: str, cand: dict, cols, conj: str, semilla: int, cfg_pipe: dict, escalar: bool = True):
+    """Pipeline sin fuga con los hiperparametros del candidato. El balanceo por remuestreo envuelve al clasificador.
+    `escalar=False` omite la estandarizacion (arboles y Naive Bayes: no la necesitan; ver configs/mejora.yaml)."""
     bal = cand["balanceo"]
     remuestreo = bal if bal in ("sobre", "sub") else None
-    pipe = construir_pipeline(cols, conj, modelo, semilla, cfg_pipe, True, None, remuestreo)
+    pipe = construir_pipeline(cols, conj, modelo, semilla, cfg_pipe, escalar, None, remuestreo)
     clf = pipe.named_steps["clf"]
     interno = clf.estimator if isinstance(clf, ConRemuestreo) else clf
     prefijo = "clf__estimator__" if isinstance(clf, ConRemuestreo) else "clf__"
-    params = {k: v for k, v in cand.items() if k != "balanceo"}
+    params = {k: (tuple(v) if k == "hidden_layer_sizes" and isinstance(v, list) else v) for k, v in cand.items() if k != "balanceo"}
     if modelo in SOPORTA_PESOS:
         params["class_weight"] = "balanced" if bal == "pesos" else None
     interno.set_params(**{k: v for k, v in params.items()})        # valida los nombres
@@ -106,19 +107,19 @@ def construir(modelo: str, cand: dict, cols, conj: str, semilla: int, cfg_pipe: 
 
 
 # ------------------------------------------------------------------------------------ evaluacion de un candidato
-def evaluar_candidato(modelo, cand, tr, va, cols, cfg, cfg_pipe, n_splits, sc):
+def evaluar_candidato(modelo, cand, tr, va, cols, cfg, cfg_pipe, n_splits, sc, escalar: bool = True):
     Xtr, ytr, yva = tr[cols], tr["y"].to_numpy(), va["y"].to_numpy()
     filas = []
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", ConvergenceWarning)
         for s in cfg["semillas"]:
             skf = StratifiedKFold(n_splits, shuffle=True, random_state=s)
-            pipe = construir(modelo, cand, cols, cfg["conjunto_features"], s, cfg_pipe)
+            pipe = construir(modelo, cand, cols, cfg["conjunto_features"], s, cfg_pipe, escalar)
             r = cross_validate(pipe, Xtr, ytr, cv=skf, scoring=sc, error_score="raise")
             for k in range(n_splits):
                 filas.append(dict(semilla=s, pliegue=k, fit_s=r["fit_time"][k],
                                   **{m: r[f"test_{m}"][k] for m in sc}))
-        pipe = construir(modelo, cand, cols, cfg["conjunto_features"], cfg["semillas"][0], cfg_pipe)
+        pipe = construir(modelo, cand, cols, cfg["conjunto_features"], cfg["semillas"][0], cfg_pipe, escalar)
         t0 = time.perf_counter()
         pipe.fit(Xtr, ytr)
         fit_s = time.perf_counter() - t0

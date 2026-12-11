@@ -76,7 +76,7 @@ def test_fabrica_primero_es_un_estimador_de_sklearn():
 def _cfg_rapida():
     cfg = mf.cargar_cfg_final()
     cfg.update(semillas=[11], n_jobs=1, bootstrap_B=200)
-    cfg["anidada"] = dict(cfg["anidada"], modelos=["knn", "svm"], presupuesto_interno=2, k_votacion=2)
+    cfg["anidada"] = dict(cfg["anidada"], modelos=["knn", "svm"], fraccion_presupuesto=0.05, presupuesto_minimo=2, k_votacion=2)
     cfg["curva"] = dict(fracciones=[0.5, 1.0])
     return cfg
 
@@ -90,8 +90,11 @@ def test_el_finalista_no_usa_variables_en_mm():
     if not _hay_datos():
         pytest.skip("sin datos procesados o sin la corrida de mejora")
     cfg = mf.cargar_cfg_final()
-    spec = mf.spec_finalista(ROOT / "logs" / "mejora_runs" / cfg["corrida_mejora"], ["a", "b"], "A")
+    from src import mejora_modelo as mm
+    _, tr, _, _ = mm.preparar(PROC, mm.cargar_cfg())
+    spec = mf.spec_finalista(ROOT / "logs" / "mejora_runs" / cfg["corrida_mejora"], tr, mm.cargar_cfg_mejora())
     assert spec["tipo"] == "votacion" and len(spec["miembros"]) == 3
+    assert all(not set(m["cols"]) & set(COLS_DEPENDEN_DE_MM) and set(m["cols"]) <= set(spec["cols"]) for m in spec["miembros"])
     congelado = ROOT / "configs" / "finalista_clasico.json"
     if congelado.exists():
         c = json.loads(congelado.read_text(encoding="utf-8"))

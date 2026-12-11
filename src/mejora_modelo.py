@@ -10,8 +10,10 @@ partición congelada, CV estratificada 5 × 3 semillas SOLO sobre train, VAL com
 
     S0  baseline original                 kNN (k = 5) sobre las variables originales (con las variables en mm)
     S1  datos: sin atajo de escala        las variables en mm solo existen en una sesión y la delatan (COLS_DEPENDEN_DE_MM)
-    S2  feature engineering               conjuntos A, A+C, A+C+D, A+B+C+D, A+B+C+D+S para ocho algoritmos
-    S3  optimización de hiperparámetros   presupuesto fijo por modelo (32 candidatos; antes 24), solo train
+    S2  feature engineering               conjuntos A, A+C, A+C+D, A+B+C+D, A+B+C+D+S para ocho algoritmos, cada uno con SUS valores
+                                          por defecto y SU preprocesamiento; cada algoritmo elige SU conjunto de variables
+    S3  optimización de hiperparámetros   cada algoritmo con SU espacio, SU balanceo y un presupuesto proporcional a SU espacio
+                                          (configs/mejora.yaml: modelos.<algoritmo>), sobre SU conjunto de variables; solo train
     S4  otro algoritmo                    SVM-RBF, Extra-Trees, Gradient Boosting y MLP frente a kNN/logreg/RF/GNB (en S2 y S3)
     S5  otra arquitectura / ensamble      votación suave de los mejores y clasificador jerárquico en dos etapas
 
@@ -75,6 +77,56 @@ def cargar_cfg_mejora(ruta: Path = ROOT / "configs" / "mejora.yaml") -> dict:
         return yaml.safe_load(f)
 
 
+# ------------------------------------------------------------------------------------ perfil propio de cada algoritmo
+def perfil(cfg: dict, modelo: str) -> dict:
+    """Manejo propio de un algoritmo (configs/mejora.yaml: modelos.<algoritmo>)."""
+    return cfg["modelos"][modelo]
+
+
+def nombres_modelos(cfg: dict) -> list:
+    return list(cfg["modelos"])
+
+
+def escalar_de(cfg: dict, modelo: str) -> bool:
+    return bool(cfg.get("modelos", {}).get(modelo, {}).get("escalar", True))
+
+
+def cand_defecto(cfg: dict, modelo: str) -> dict:
+    """Valores por defecto PROPIOS del algoritmo (sin balanceo), más sus parámetros fijos."""
+    p = perfil(cfg, modelo)
+    return {**p.get("fijos", {}), **p["defecto"], "balanceo": "ninguno"}
+
+
+def candidatos_modelo(modelo: str, cfg: dict, n: int | None = None, semilla: int | None = None) -> list:
+    """Candidatos del espacio PROPIO del algoritmo, con SUS opciones de balanceo y SU presupuesto (o `n` si se indica).
+    El candidato 0 es SIEMPRE el punto por defecto del algoritmo: la búsqueda no puede terminar peor (en CV) que no optimizar."""
+    p = perfil(cfg, modelo)
+    sub = {"balanceo": p["balanceo"], "espacio": {modelo: p["espacio"]}}
+    n = int(n if n is not None else p["presupuesto"])
+    semilla = cfg.get("semilla_muestreo", 0) if semilla is None else semilla
+    clave = lambda c: json.dumps(c, sort_keys=True, default=str)
+    defecto = cand_defecto(cfg, modelo)
+    out, vistos = [defecto], {clave(defecto)}
+    for c in bh.candidatos(modelo, sub, n, semilla):
+        c = {**p.get("fijos", {}), **c}
+        if clave(c) not in vistos and len(out) < n:
+            vistos.add(clave(c))
+            out.append(c)
+    return out
+
+
+def tabla_perfiles(cfg: dict) -> pd.DataFrame:
+    """Resumen legible del manejo de cada algoritmo (para el notebook y el informe)."""
+    filas = []
+    for m, p in cfg["modelos"].items():
+        filas.append(dict(algoritmo=m, familia=p.get("familia", ""), escalado="sí" if p.get("escalar", True) else "no",
+                          balanceo=" / ".join(p["balanceo"]), presupuesto=p["presupuesto"],
+                          hiperparametros_buscados=", ".join(p["espacio"]),
+                          defecto=", ".join(f"{k}={v}" for k, v in p["defecto"].items()),
+                          fijos=", ".join(f"{k}={v}" for k, v in p.get("fijos", {}).items()) or "-"))
+    return pd.DataFrame(filas)
+
+
 # ------------------------------------------------------------------------------------ datos
 def preparar(procesados: Path, cfg_fe: dict):
     """Devuelve (df, tr, va, n_test). TEST solo se cuenta: ninguna función de este módulo recibe sus frutos."""
@@ -95,11 +147,13 @@ def construir_spec(spec: dict, semilla: int, cfg: dict, cfg_pipe: dict):
     tipo = spec["tipo"]
     if tipo == "plano":
         if spec.get("cand") is not None:
-            return bh.construir(spec["modelo"], spec["cand"], spec["cols"], spec["conj"], semilla, cfg_pipe)
+            return bh.construir(spec["modelo"], spec["cand"], spec["cols"], spec["conj"], semilla, cfg_pipe,
+                                spec.get("escalar", escalar_de(cfg, spec["modelo"])))
         return construir_pipeline(spec["cols"], spec["conj"], spec["modelo"], semilla, cfg_pipe, True, None, None)
     if tipo == "votacion":
-        miembros = [(f"{m['modelo']}", bh.construir(m["modelo"], m["cand"], m["cols"], m["conj"], semilla, cfg_pipe))
-                    for m in spec["miembros"]]
+        miembros = [(f"{m['modelo']}", bh.construir(m["modelo"], m["cand"], m["cols"], m["conj"], semilla, cfg_pipe,
+                                                    m.get("escalar", escalar_de(cfg, m["modelo"]))))
+                    for m in spec["miembros"]]        # cada miembro toma SUS columnas (spec["cols"] = unión)
         return VotingClassifier(miembros, voting="soft")
     if tipo == "jerarquico":
         gate, calib = grupos_jerarquico(spec["cols"])
@@ -231,36 +285,38 @@ def ejecutar(procesados: Path, cfg: dict | None = None, verbose: bool = True) ->
     cols_A_mm, cols_A = columnas("A", tr, False), columnas("A", tr, excl)
     specs = {REFERENCIA: dict(tipo="plano", modelo="knn", conj="A", cols=cols_A_mm, cand=None),
              "S1|knn|A(sin mm)": dict(tipo="plano", modelo="knn", conj="A", cols=cols_A, cand=None)}
-    # ---- S2: feature engineering x algoritmos (hiperparámetros por defecto)
+    # ---- S2: feature engineering x algoritmos, cada algoritmo con SUS valores por defecto y SU preprocesamiento
+    modelos = nombres_modelos(cfg)
+    cols_de = {conj: columnas(conj, tr, excl) for conj in cfg["conjuntos_fe"]}
     for conj in cfg["conjuntos_fe"]:
-        cj = columnas(conj, tr, excl)
-        for m in cfg["modelos"]:
-            specs[f"S2|{m}|{conj}"] = dict(tipo="plano", modelo=m, conj=conj, cols=cj, cand=None)
-    log(f"[S0-S2] {len(specs)} configuraciones (por defecto) ...")
+        for m in modelos:
+            specs[f"S2|{m}|{conj}"] = dict(tipo="plano", modelo=m, conj=conj, cols=cols_de[conj], cand=cand_defecto(cfg, m),
+                                           escalar=escalar_de(cfg, m))
+    log(f"[S0-S2] {len(specs)} configuraciones (cada algoritmo con sus valores por defecto) ...")
     res2, cv2, cms2 = evaluar_specs(specs, tr, va, cfg, cfg_pipe, sc, n_splits, nj)
     log(f"        listo ({time.perf_counter() - t00:.0f}s)")
 
-    # conjunto de variables elegido: el de mayor F1 macro de CV promediado entre los algoritmos (solo train)
+    # cada algoritmo elige SU conjunto de variables: el de mayor F1 macro de CV con sus valores por defecto (solo train)
     s2 = res2[res2.config.str.startswith("S2|")].copy()
     s2["modelo"], s2["conj"] = s2.config.str.split("|").str[1], s2.config.str.split("|").str[2]
-    por_conj = s2.groupby("conj")["cv_f1_macro_media"].mean().reindex(cfg["conjuntos_fe"])
-    conj_sel = por_conj.idxmax()
-    cols_sel = columnas(conj_sel, tr, excl)
-    log(f"[S2] conjunto elegido por F1 macro medio de CV: {conj_sel}  ({por_conj.round(3).to_dict()})")
+    por_conj = s2.groupby("conj")["cv_f1_macro_media"].mean().reindex(cfg["conjuntos_fe"])        # solo descriptivo
+    conj_de = {m: g.sort_values("cv_f1_macro_media", ascending=False).iloc[0]["conj"] for m, g in s2.groupby("modelo")}
+    conj_de = {m: conj_de[m] for m in modelos}
+    log(f"[S2] conjunto de variables elegido por cada algoritmo: {conj_de}")
 
-    # ---- S3: optimización de hiperparámetros (todos los algoritmos, mismo presupuesto)
-    cfg_hp = dict(cfg, conjunto_features=conj_sel)
+    # ---- S3: optimización con el espacio, el balanceo y el presupuesto PROPIOS de cada algoritmo, sobre SUS variables
     trabajos = []
-    for m in cfg["modelos"]:
-        for i, cand in enumerate(bh.candidatos(m, cfg, cfg["presupuesto_por_modelo"], cfg["semilla_muestreo"])):
+    for m in modelos:
+        for i, cand in enumerate(candidatos_modelo(m, cfg)):
             trabajos.append((m, i, cand))
-    log(f"[S3] {len(trabajos)} candidatos ({cfg['presupuesto_por_modelo']} por algoritmo) sobre {conj_sel} ...")
-    salida = Parallel(n_jobs=nj)(delayed(bh.evaluar_candidato)(m, c, tr, va, cols_sel, cfg_hp, cfg_pipe, n_splits, sc)
+    log(f"[S3] {len(trabajos)} candidatos ({ {m: perfil(cfg, m)['presupuesto'] for m in modelos} }) ...")
+    salida = Parallel(n_jobs=nj)(delayed(bh.evaluar_candidato)(m, c, tr, va, cols_de[conj_de[m]], dict(cfg, conjunto_features=conj_de[m]),
+                                                               cfg_pipe, n_splits, sc, escalar_de(cfg, m))
                                  for m, _, c in trabajos)
     trials, cvs_hp, cms_hp = [], [], {}
     for (m, i, cand), (cv, fila, cm) in zip(trabajos, salida):
         ident = f"{m}#{i:02d}"
-        fila.update(candidato=ident, modelo=m, iteracion=i, balanceo=cand["balanceo"],
+        fila.update(candidato=ident, modelo=m, iteracion=i, balanceo=cand["balanceo"], conjunto=conj_de[m], escalar=escalar_de(cfg, m),
                     params=json.dumps({k: v for k, v in cand.items() if k != "balanceo"}, default=str), cand=cand)
         trials.append(fila)
         cvs_hp.append(cv.assign(candidato=ident, modelo=m))
@@ -269,27 +325,29 @@ def ejecutar(procesados: Path, cfg: dict | None = None, verbose: bool = True) ->
     col = "cv_f1_macro_media"
     mejores = (trials.sort_values(col, ascending=False).groupby("modelo", as_index=False).head(1)
                .sort_values(col, ascending=False).reset_index(drop=True))
-    log("[S3] mejor por algoritmo:\n" + mejores[["modelo", "balanceo", col, "cv_f1_macro_std", "val_f1_macro"]].round(3).to_string(index=False))
+    log("[S3] mejor por algoritmo:\n" + mejores[["modelo", "conjunto", "balanceo", col, "cv_f1_macro_std", "val_f1_macro"]].round(3).to_string(index=False))
     cv_hp = pd.concat(cvs_hp, ignore_index=True)
-    # efecto aislado de la optimización: el mejor candidato frente a los valores por defecto del MISMO algoritmo y variables
-    cfg_cmp = dict(cfg_hp)
-    cv_def = bh._cv_baseline(tr, cfg_cmp, cfg_pipe, cols_sel, n_splits, sc, cfg["modelos"])
-    comp_hp = bh.comparar_con_baseline(cv_hp[cv_hp.candidato.isin(mejores.candidato)], cv_def, cfg_cmp)
+    # efecto aislado de la optimización: el mejor candidato frente a los valores por defecto PROPIOS del mismo algoritmo y variables
+    cv_def = pd.concat([cv2[cv2.config == f"S2|{m}|{conj_de[m]}"].assign(config=f"BASE|{m}") for m in modelos], ignore_index=True)
+    comp_hp = bh.comparar_con_baseline(cv_hp[cv_hp.candidato.isin(mejores.candidato)], cv_def, cfg)
     log(f"        listo ({time.perf_counter() - t00:.0f}s)")
 
-    # ---- S5: ensamble y arquitectura jerárquica
+    # ---- S5: ensamble (cada miembro con SUS variables y SU preprocesamiento) y arquitectura jerárquica
     top = mejores.head(cfg["ensamble"]["k_mejores"])
-    miembros = [dict(modelo=r.modelo, cand=r.cand, cols=cols_sel, conj=conj_sel) for r in top.itertuples()]
-    specs5 = {f"S5|votacion_top{len(miembros)}|{conj_sel}": dict(tipo="votacion", miembros=miembros, cols=cols_sel),
-              f"S5|jerarquico|{conj_sel}": dict(tipo="jerarquico", cols=cols_sel)}
+    miembros = [dict(modelo=r.modelo, cand=r.cand, cols=cols_de[r.conjunto], conj=r.conjunto, escalar=escalar_de(cfg, r.modelo))
+                for r in top.itertuples()]
+    union = list(dict.fromkeys(c for mi in miembros for c in mi["cols"]))
+    specs5 = {"S5|votacion_top" + str(len(miembros)) + "|" + "+".join(m["modelo"] for m in miembros):
+              dict(tipo="votacion", miembros=miembros, cols=union),
+              f"S5|jerarquico|{conj_de['rf']}": dict(tipo="jerarquico", cols=cols_de[conj_de["rf"]])}
     log(f"[S5] ensamble de {[m['modelo'] for m in miembros]} y clasificador jerárquico ...")
     res5, cv5, cms5 = evaluar_specs(specs5, tr, va, cfg, cfg_pipe, sc, n_splits, nj)
-    # los mejores de S3 en el mismo formato que el resto de la escalera
-    res3 = pd.DataFrame([_resumir(cv_hp[cv_hp.candidato == r.candidato].assign(config=f"S3|{r.modelo}|{conj_sel}"),
-                                  dict(config=f"S3|{r.modelo}|{conj_sel}",
+    nombre3 = {r.candidato: f"S3|{r.modelo}|{r.conjunto}" for r in mejores.itertuples()}
+    res3 = pd.DataFrame([_resumir(cv_hp[cv_hp.candidato == r.candidato].assign(config=nombre3[r.candidato]),
+                                  dict(config=nombre3[r.candidato],
                                        **{k: getattr(r, k) for k in mejores.columns if k.startswith("val_")},
                                        fit_s_train=r.fit_s_train, pred_ms_fruto=r.pred_ms_fruto), sc) for r in mejores.itertuples()])
-    cv3 = pd.concat([cv_hp[cv_hp.candidato == r.candidato].assign(config=f"S3|{r.modelo}|{conj_sel}") for r in mejores.itertuples()],
+    cv3 = pd.concat([cv_hp[cv_hp.candidato == r.candidato].assign(config=nombre3[r.candidato]) for r in mejores.itertuples()],
                     ignore_index=True)
     tam = cv2[cv2.config == REFERENCIA][["semilla", "pliegue", "n_test_fold", "n_train_fold"]]    # mismos pliegues para todos
     cv3 = cv3.merge(tam, on=["semilla", "pliegue"], how="left")
@@ -310,17 +368,19 @@ def ejecutar(procesados: Path, cfg: dict | None = None, verbose: bool = True) ->
     finalistas = {"S1 · kNN k=5 · A sin mm": specs["S1|knn|A(sin mm)"],
                   f"S2 · mejor por defecto": specs[s2.sort_values("cv_f1_macro_media").iloc[-1].config],
                   f"S3 · {mejores.iloc[0].modelo} optimizado": dict(tipo="plano", modelo=mejores.iloc[0].modelo,
-                                                                    conj=conj_sel, cols=cols_sel, cand=mejores.iloc[0].cand),
+                                                                    conj=mejores.iloc[0].conjunto, cols=cols_de[mejores.iloc[0].conjunto],
+                                                                    cand=mejores.iloc[0].cand),
                   **{k: v for k, v in specs5.items()}}
     cols_diag = columnas("A+C+D", tr, excl)
     log("[diagnóstico] atajos de sesión e intra-sesión ...")
     diag = diagnostico(df, tr, va, cfg, cfg_pipe, n_splits, cols_diag, finalistas)
     log(f"Terminado en {time.perf_counter() - t00:.0f}s. Finalista por CV: {fin}")
 
-    return dict(cfg=cfg, n=dict(train=len(tr), val=len(va), test=n_te, splits=n_splits), conj_sel=conj_sel, por_conj=por_conj,
+    return dict(cfg=cfg, n=dict(train=len(tr), val=len(va), test=n_te, splits=n_splits), conj_sel=conj_de, por_conj=por_conj,
                 res=res_all, cv=cv_all, comp=comp, comp_hp=comp_hp, trials=trials.drop(columns=["cand"]), mejores=mejores.drop(columns=["cand"]),
-                diag=diag, finalista=fin, cms={**cms2, **cms5, **{f"S3|{r.modelo}|{conj_sel}": cms_hp[r.candidato] for r in mejores.itertuples()}},
-                columnas=dict(sel=cols_sel, A_mm=cols_A_mm, A=cols_A), huella=huella_particion(fx.cargar_particion(procesados)),
+                diag=diag, finalista=fin, cms={**cms2, **cms5, **{nombre3[r.candidato]: cms_hp[r.candidato] for r in mejores.itertuples()}},
+                columnas=dict(por_modelo={m: cols_de[conj_de[m]] for m in modelos}, A_mm=cols_A_mm, A=cols_A),
+                perfiles=tabla_perfiles(cfg), huella=huella_particion(fx.cargar_particion(procesados)),
                 segundos=time.perf_counter() - t00)
 
 
@@ -359,6 +419,7 @@ def registrar(r: dict) -> Path:
     r["comp_hp"].to_csv(d / "efecto_hiperparametros.csv", index=False)
     r["trials"].to_csv(d / "hpo_trials.csv", index=False)
     r["mejores"].to_csv(d / "hpo_mejores.csv", index=False)
+    r["perfiles"].to_csv(d / "perfiles_algoritmos.csv", index=False)
     (d / "diagnostico.json").write_text(json.dumps(r["diag"], indent=2, ensure_ascii=False), encoding="utf-8")
     (d / "matrices_confusion_val.json").write_text(json.dumps(r["cms"], indent=2), encoding="utf-8")
     tabla = tabla_markdown(r["res"], r["comp"])
@@ -371,9 +432,10 @@ def registrar(r: dict) -> Path:
     dg = r["diag"]
     lineas = [f"MEJORA DEL MODELO - corrida {run_id}",
               f"Huella de particion: {r['huella']} | config: {meta['config_hash']} | train/val/test: {r['n']['train']}/{r['n']['val']}/{r['n']['test']} (TEST no se usa)",
-              f"Conjunto de variables elegido (solo train): {r['conj_sel']} | finalista por CV: {r['finalista']}",
+              f"Conjunto de variables elegido POR ALGORITMO (solo train): {r['conj_sel']} | finalista por CV: {r['finalista']}",
+              "", "== MANEJO PROPIO DE CADA ALGORITMO ==", r["perfiles"].to_string(index=False),
               "", "== ESCALERA DE MEJORA ==", tabla,
-              "== EFECTO AISLADO DE LA OPTIMIZACION (mejor candidato vs. valores por defecto del mismo algoritmo) ==",
+              "== EFECTO AISLADO DE LA OPTIMIZACION (mejor candidato vs. valores por defecto PROPIOS del mismo algoritmo) ==",
               r["comp_hp"].round(3).to_string(index=False) if len(r["comp_hp"]) else "-",
               "", "== DIAGNOSTICO DE ATAJOS ==",
               f"V de Cramer categoria-lote = {dg['cramer_categoria_lote']:.2f}; categoria-fecha = {dg['cramer_categoria_fecha']:.2f}",
@@ -393,9 +455,11 @@ if __name__ == "__main__":
     a = ap.parse_args()
     cfg = cargar_cfg_mejora()
     if a.rapido:
-        cfg.update(presupuesto_por_modelo=6, semillas=cfg["semillas"][:1])
-    if a.presupuesto:
-        cfg["presupuesto_por_modelo"] = a.presupuesto
+        a.presupuesto = a.presupuesto or 4
+        cfg.update(semillas=cfg["semillas"][:1])
+    if a.presupuesto:                                    # tope común SOLO para pruebas rápidas; la corrida real usa el de cada perfil
+        for p in cfg["modelos"].values():
+            p["presupuesto"] = min(p["presupuesto"], a.presupuesto)
     if a.n_jobs:
         cfg["n_jobs"] = a.n_jobs
     from src import mejora_modelo as mm          # los procesos hijos importan las funciones desde el módulo (no desde __main__)

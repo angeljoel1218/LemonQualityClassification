@@ -7,17 +7,19 @@
 # Mismo protocolo: partición congelada, selección solo con train, VAL como control, TEST sin tocar.
 # Uso:  python src/mejora_final.py            (≈ 8-10 min con 2 núcleos)      python src/mejora_final.py --rapido
 # =====================================================================================================================
-corrida_mejora: "20261127_011215"   # corrida de src/mejora_modelo.py de la que salen los hiperparámetros del finalista
+corrida_mejora: "20261211_172037"   # corrida de src/mejora_modelo.py de la que salen los hiperparámetros del finalista
 semillas: [11, 23, 37]
 cv_folds: 5
 positivo: Fabrica
 n_jobs: 2
-conjunto: "A"                       # elegido en el sprint anterior solo con train (A sin variables en mm)
+# cada algoritmo usa el conjunto de variables que eligió en S2 (columna `conjunto` de hpo_mejores.csv), sin variables en mm
 
 # F1 · CV anidada (externa 5 × 3 semillas sobre train; interna 3 pliegues)
 anidada:
-  modelos: [svm, knn, mlp, et]      # los cuatro mejores algoritmos del sprint anterior
-  presupuesto_interno: 12           # candidatos por algoritmo dentro de cada pliegue externo
+  modelos: auto                     # auto = los cuatro mejores algoritmos de la corrida S3 (solo train)
+  n_modelos: 4
+  fraccion_presupuesto: 0.3         # dentro de cada pliegue externo, cada algoritmo prueba el 30 % de SU presupuesto (mín. 4)
+  presupuesto_minimo: 4
   pliegues_internos: 3
   k_votacion: 3
 

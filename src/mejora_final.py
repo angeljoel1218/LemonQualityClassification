@@ -128,8 +128,9 @@ def elegir_tau(oof: list, clases, cfg_u: dict, positivo="Fabrica") -> dict:
 
 
 # ------------------------------------------------------------------------------------ especificaciones
-def spec_finalista(run_dir: Path, cols, conj: str, k: int = 3) -> dict:
-    """Votación suave de los k mejores algoritmos de la corrida S3 del sprint anterior (elegidos solo con train)."""
+def spec_finalista(run_dir: Path, tr: pd.DataFrame, cfg_mm: dict, k: int = 3) -> dict:
+    """Votación suave de los k mejores algoritmos de la corrida S3 (elegidos solo con train). Cada miembro conserva SU conjunto de
+    variables, SU preprocesamiento y SUS hiperparámetros; `cols` es la unión de las columnas de los miembros."""
     mej = pd.read_csv(run_dir / "hpo_mejores.csv").sort_values("cv_f1_macro_media", ascending=False).head(k)
     miembros = []
     for r in mej.itertuples():
@@ -137,8 +138,16 @@ def spec_finalista(run_dir: Path, cols, conj: str, k: int = 3) -> dict:
         if "hidden_layer_sizes" in cand:
             cand["hidden_layer_sizes"] = tuple(cand["hidden_layer_sizes"])
         cand["balanceo"] = r.balanceo
-        miembros.append(dict(modelo=r.modelo, cand=cand, cols=list(cols), conj=conj, candidato=r.candidato))
-    return dict(tipo="votacion", miembros=miembros, cols=list(cols))
+        conj = getattr(r, "conjunto", "A")
+        miembros.append(dict(modelo=r.modelo, cand=cand, cols=mm.columnas(conj, tr, True), conj=conj, candidato=r.candidato,
+                             escalar=mm.escalar_de(cfg_mm, r.modelo)))
+    return dict(tipo="votacion", miembros=miembros, cols=list(dict.fromkeys(c for m in miembros for c in m["cols"])))
+
+
+def conjuntos_por_modelo(run_dir: Path) -> dict:
+    """Conjunto de variables que eligió cada algoritmo en S2 (solo train)."""
+    mej = pd.read_csv(run_dir / "hpo_mejores.csv")
+    return dict(zip(mej.modelo, mej.get("conjunto", pd.Series(["A"] * len(mej)))))
 
 
 def spec_s1(cols) -> dict:
@@ -150,35 +159,41 @@ def _construir(spec, semilla, cfg_mm, cfg_pipe):
 
 
 # ------------------------------------------------------------------------------------ F1: CV anidada
-def procedimiento_seleccion(X, y, cols, conj, semilla, cfg_mm, cfg_pipe, cfg_a) -> dict:
-    """Repite, SOLO con (X, y), lo que hizo el sprint anterior: búsqueda aleatoria por algoritmo, mejor por algoritmo,
-    votación de los k mejores y elección final entre el mejor individual y la votación (todo por CV interna)."""
+def procedimiento_seleccion(X, y, cols_de: dict, semilla, cfg_mm, cfg_pipe, cfg_a) -> dict:
+    """Repite, SOLO con (X, y), lo que hizo el sprint anterior: búsqueda aleatoria por algoritmo (cada uno con SU espacio, SUS
+    variables y un presupuesto proporcional al suyo), mejor por algoritmo, votación de los k mejores y elección final entre el
+    mejor individual y la votación (todo por CV interna). `cols_de[m]` = (conjunto, columnas) del algoritmo m."""
     inner = StratifiedKFold(cfg_a["pliegues_internos"], shuffle=True, random_state=semilla)
     por_modelo = []
     for m in cfg_a["modelos"]:
+        conj, cols = cols_de[m]
+        n = max(cfg_a.get("presupuesto_minimo", 4), int(round(cfg_a["fraccion_presupuesto"] * mm.perfil(cfg_mm, m)["presupuesto"])))
         mejor = None
-        for cand in bh.candidatos(m, cfg_mm, cfg_a["presupuesto_interno"], cfg_mm["semilla_muestreo"]):
-            s = float(np.mean(cross_val_score(bh.construir(m, cand, cols, conj, semilla, cfg_pipe), X, y, cv=inner, scoring=_f1m)))
+        for cand in mm.candidatos_modelo(m, cfg_mm, n):
+            est_m = bh.construir(m, cand, cols, conj, semilla, cfg_pipe, mm.escalar_de(cfg_mm, m))
+            s = float(np.mean(cross_val_score(est_m, X, y, cv=inner, scoring=_f1m)))
             if mejor is None or s > mejor[0]:
                 mejor = (s, m, cand)
         por_modelo.append(mejor)
     por_modelo.sort(key=lambda t: t[0], reverse=True)
     top = por_modelo[: cfg_a["k_votacion"]]
-    vot = dict(tipo="votacion", cols=list(cols), miembros=[dict(modelo=m, cand=c, cols=list(cols), conj=conj) for _, m, c in top])
+    miembros = [dict(modelo=m, cand=c, cols=cols_de[m][1], conj=cols_de[m][0], escalar=mm.escalar_de(cfg_mm, m)) for _, m, c in top]
+    vot = dict(tipo="votacion", cols=list(dict.fromkeys(c for mi in miembros for c in mi["cols"])), miembros=miembros)
     s_vot = float(np.mean(cross_val_score(_construir(vot, semilla, cfg_mm, cfg_pipe), X, y, cv=inner, scoring=_f1m)))
     s1, m1, c1 = por_modelo[0]
     if s_vot >= s1:
         return dict(spec=vot, elegido="votacion(" + "+".join(m for _, m, _ in top) + ")", cv_interna=s_vot)
-    return dict(spec=dict(tipo="plano", modelo=m1, conj=conj, cols=list(cols), cand=c1), elegido=m1, cv_interna=s1)
+    return dict(spec=dict(tipo="plano", modelo=m1, conj=cols_de[m1][0], cols=cols_de[m1][1], cand=c1, escalar=mm.escalar_de(cfg_mm, m1)),
+                elegido=m1, cv_interna=s1)
 
 
-def _pliegue_anidado(semilla, k, itr, ite, tr, cols, conj, cfg_mm, cfg_pipe, cfg_a, fin_spec, s1_spec):
+def _pliegue_anidado(semilla, k, itr, ite, tr, cols, cols_de, cfg_mm, cfg_pipe, cfg_a, fin_spec, s1_spec):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         X, y = tr[cols], tr["y"].to_numpy()
         Xa, ya, Xb, yb = X.iloc[itr], y[itr], X.iloc[ite], y[ite]
         t0 = time.perf_counter()
-        sel = procedimiento_seleccion(Xa, ya, cols, conj, semilla, cfg_mm, cfg_pipe, cfg_a)
+        sel = procedimiento_seleccion(Xa, ya, cols_de, semilla, cfg_mm, cfg_pipe, cfg_a)
         seg = time.perf_counter() - t0
         filas = []
         for nombre, spec in (("anidada: procedimiento completo", sel["spec"]), ("finalista fijo (no anidada)", fin_spec),
@@ -190,11 +205,11 @@ def _pliegue_anidado(semilla, k, itr, ite, tr, cols, conj, cfg_mm, cfg_pipe, cfg
     return filas
 
 
-def cv_anidada(tr, cols, conj, cfg, cfg_mm, cfg_pipe, fin_spec, s1_spec):
+def cv_anidada(tr, cols, cols_de, cfg, cfg_mm, cfg_pipe, fin_spec, s1_spec):
     y = tr["y"].to_numpy()
     trabajos = [(s, k, itr, ite) for s in cfg["semillas"]
                 for k, (itr, ite) in enumerate(StratifiedKFold(cfg["cv_folds"], shuffle=True, random_state=s).split(tr[cols], y))]
-    out = Parallel(n_jobs=cfg["n_jobs"])(delayed(_pliegue_anidado)(s, k, itr, ite, tr, cols, conj, cfg_mm, cfg_pipe, cfg["anidada"],
+    out = Parallel(n_jobs=cfg["n_jobs"])(delayed(_pliegue_anidado)(s, k, itr, ite, tr, cols, cols_de, cfg_mm, cfg_pipe, cfg["anidada"],
                                                                     fin_spec, s1_spec) for s, k, itr, ite in trabajos)
     return pd.DataFrame([f for fs in out for f in fs])
 
@@ -260,16 +275,21 @@ def ejecutar(procesados: Path, cfg: dict | None = None, verbose: bool = True) ->
     cfg_pipe = {**cfg_fe, "modelo_params": {"knn_k": cfg_mm["knn_k"], "rf_arboles": cfg_mm["rf_arboles"]}}
     log = (lambda *a: print(*a, flush=True)) if verbose else (lambda *a: None)
     df, tr, va, n_te = mm.preparar(procesados, cfg_fe)
-    conj = cfg["conjunto"]
-    cols = mm.columnas(conj, tr, True)
     run_dir = LOGS / "mejora_runs" / cfg["corrida_mejora"]
-    fin_spec, s1_spec = spec_finalista(run_dir, cols, conj), spec_s1(cols)
+    fin_spec, s1_spec = spec_finalista(run_dir, tr, cfg_mm), spec_s1(mm.columnas("A", tr, True))
+    conj_de = conjuntos_por_modelo(run_dir)
+    if cfg["anidada"]["modelos"] == "auto":            # los cuatro mejores algoritmos de la corrida S3 (elegidos solo con train)
+        mej = pd.read_csv(run_dir / "hpo_mejores.csv").sort_values("cv_f1_macro_media", ascending=False)
+        cfg["anidada"] = dict(cfg["anidada"], modelos=list(mej.modelo.head(cfg["anidada"].get("n_modelos", 4))))
+    cols_de = {m: (conj_de.get(m, "A"), mm.columnas(conj_de.get(m, "A"), tr, True)) for m in cfg["anidada"]["modelos"]}
+    cols = list(dict.fromkeys(fin_spec["cols"] + s1_spec["cols"] + [c for _, cs in cols_de.values() for c in cs]))
+    conj = "por algoritmo"
     t00 = time.perf_counter()
-    log(f"Frutos train/val/test: {len(tr)}/{len(va)}/{n_te} | variables {conj} sin mm ({len(cols)}) | TEST no se usa")
-    log(f"Finalista del sprint anterior: votación de {[m['modelo'] for m in fin_spec['miembros']]}")
+    log(f"Frutos train/val/test: {len(tr)}/{len(va)}/{n_te} | variables por algoritmo {conj_de} (sin mm) | TEST no se usa")
+    log(f"Finalista del sprint anterior: votación de {[(m['modelo'], m['conj']) for m in fin_spec['miembros']]}")
 
     log("[F1] CV anidada ...")
-    anid = cv_anidada(tr, cols, conj, cfg, cfg_mm, cfg_pipe, fin_spec, s1_spec)
+    anid = cv_anidada(tr, cols, cols_de, cfg, cfg_mm, cfg_pipe, fin_spec, s1_spec)
     log(f"     listo ({time.perf_counter() - t00:.0f}s)")
 
     log("[F2] curva de aprendizaje ...")
@@ -310,8 +330,9 @@ def ejecutar(procesados: Path, cfg: dict | None = None, verbose: bool = True) ->
     cm = confusion_matrix(yv, p_fin, labels=CLASES).tolist()
 
     congelado = dict(nombre="finalista_clasico_S6", tipo="votacion suave + regla Fabrica primero" if umbral["tau"] else "votacion suave",
-                     conjunto=conj, excluye_variables_mm=True, columnas=list(cols), tau_fabrica=umbral["tau"],
-                     miembros=[dict(modelo=m["modelo"], candidato=m["candidato"],
+                     conjunto="por miembro", excluye_variables_mm=True, columnas=list(fin_spec["cols"]), tau_fabrica=umbral["tau"],
+                     miembros=[dict(modelo=m["modelo"], candidato=m["candidato"], conjunto=m["conj"], escalar=m["escalar"],
+                                    columnas=list(m["cols"]),
                                     params={k: (list(v) if isinstance(v, tuple) else v) for k, v in m["cand"].items()})
                                for m in fin_spec["miembros"]],
                      origen=f"logs/mejora_runs/{cfg['corrida_mejora']}/hpo_mejores.csv (seleccion solo con train)",
@@ -339,7 +360,7 @@ def texto(r: dict, run_id: str) -> str:
     pend = {m: pendiente_final(cv, m) for m in cv.modelo.unique()}
     fm = lambda x: f"{x:.3f}"
     L = [f"SPRINT FINAL DE MEJORA (S6) - corrida {run_id}",
-         f"train/val/test: {r['n']['train']}/{r['n']['val']}/{r['n']['test']} (TEST no se usa) | variables {r['cfg']['conjunto']} sin mm",
+         f"train/val/test: {r['n']['train']}/{r['n']['val']}/{r['n']['test']} (TEST no se usa) | variables propias de cada algoritmo, sin mm",
          "", "== F1 · CV ANIDADA (externa 5 x 3 sobre train) ==", ra.round(3).to_string(index=False),
          f"Optimismo del finalista elegido sin anidar: {optimismo:+.3f} de F1 macro",
          "Modelo que elige el procedimiento en cada pliegue externo: " + ", ".join(f"{k} ({v})" for k, v in eleg.items()),
@@ -390,7 +411,7 @@ if __name__ == "__main__":
     cfg = cargar_cfg_final()
     if a.rapido:
         cfg.update(semillas=cfg["semillas"][:1], bootstrap_B=500)
-        cfg["anidada"] = dict(cfg["anidada"], presupuesto_interno=3)
+        cfg["anidada"] = dict(cfg["anidada"], fraccion_presupuesto=0.08, presupuesto_minimo=2)
         cfg["curva"] = dict(fracciones=[0.5, 1.0])
     from src import mejora_final as mf        # los procesos hijos importan desde el módulo
     res = mf.ejecutar(a.procesados, cfg)

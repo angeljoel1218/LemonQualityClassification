@@ -1,0 +1,90 @@
+{
+  "nombre": "finalista_clasico_S6",
+  "huella_finalista": "143e2f073c56",
+  "tau_fabrica": 0.35,
+  "columnas": [
+    "diam_ecu_px",
+    "long_polar_px",
+    "aspecto",
+    "area_px",
+    "circularidad",
+    "solidez",
+    "excentricidad",
+    "asimetria_cv_diam",
+    "ped_diam_px",
+    "ped_circularidad",
+    "ped_area_ratio",
+    "L_media",
+    "a_media",
+    "b_media",
+    "L_std",
+    "a_std",
+    "b_std",
+    "L_p10",
+    "L_p90",
+    "entropia_L",
+    "disp_b_vistas",
+    "defecto_max",
+    "defecto_media",
+    "n_vistas_defecto",
+    "mancha_max",
+    "n_manchas_total",
+    "lap_var",
+    "grad_media",
+    "croma",
+    "hue_deg",
+    "indice_amarillez",
+    "razon_a_b",
+    "color_clase_ord",
+    "defecto_alto_flag",
+    "frac_vistas_defecto",
+    "ped_diam_rel",
+    "area_rel",
+    "contraste_L",
+    "cv_L",
+    "cv_b",
+    "croma_sobre_L",
+    "defecto_x_amarillez",
+    "uniformidad_defecto",
+    "textura_rel"
+  ],
+  "entrenado_con": "train de la partición congelada",
+  "n_train": 312,
+  "huella_particion": "cbd680356a79",
+  "control_validacion": {
+    "f1_macro": 0.8626,
+    "recall_fabrica": 0.8571
+  },
+  "umbral_revision": 0.5503704914686721,
+  "umbral_revision_origen": "logs/validacion_runs/20261211_172747 (train fuera de pliegue, cobertura 0.9)",
+  "rangos_train": {
+    "diam_ecu_px": [
+      262.481338094517,
+      748.9286409039539
+    ],
+    "area_px": [
+      59161.59375,
+      447928.19499999983
+    ],
+    "L_media": [
+      25.538095293045043,
+      76.64703449726105
+    ],
+    "b_media": [
+      8.099733820855617,
+      63.49182253360748
+    ]
+  },
+  "vistas_requeridas": [
+    "0",
+    "90",
+    "180",
+    "270",
+    "pedunculo"
+  ],
+  "min_vistas_ecuatoriales": 4,
+  "sha256_modelo": "57f9f5b12cba3d4fe232a79fe664abd69063fe397436bd765275b3e26589749e",
+  "python": "3.13.18",
+  "sklearn": "1.9.1",
+  "numpy": "2.5.3"
+}

@@ -73,26 +73,50 @@ def test_las_razones_de_D_no_dependen_de_la_distancia_de_captura():
     np.testing.assert_allclose(a["area_rel"], b["area_rel"], rtol=1e-4)
 
 
-# ------------------------------------------------------------------ algoritmos y presupuesto
-def test_los_ocho_algoritmos_se_construyen_y_aceptan_su_espacio():
-    assert set(CFG["modelos"]) == set(CFG["espacio"])
+# ------------------------------------------------------------------ manejo propio de cada algoritmo
+def test_cada_algoritmo_tiene_su_propio_perfil_completo():
+    assert len(CFG["modelos"]) == 8
+    for m, p in CFG["modelos"].items():
+        assert {"escalar", "balanceo", "defecto", "espacio", "presupuesto"} <= set(p), m
+        assert set(p["defecto"]) <= set(p["espacio"]) | set(p.get("fijos", {})) | {"gamma"}, m    # el defecto vive en SU espacio
+
+
+def test_los_perfiles_no_son_una_copia_unica():
+    """La indicación del docente: cada modelo con su propio manejo (no los mismos hiperparámetros ni el mismo presupuesto)."""
+    perfiles = CFG["modelos"]
+    assert len({p["presupuesto"] for p in perfiles.values()}) >= 4
+    assert len({json.dumps(p["espacio"], sort_keys=True) for p in perfiles.values()}) == len(perfiles)       # ocho espacios distintos
+    assert {m for m, p in perfiles.items() if not p["escalar"]} == {"rf", "et", "hgb", "gnb"}
+    assert perfiles["knn"]["presupuesto"] == 9 * 2 * 2                                     # kNN: rejilla completa
+
+
+def test_los_ocho_algoritmos_se_construyen_con_su_defecto_y_su_espacio():
+    cols = columnas_para({"A"}, excluir_mm=True)
     for m in CFG["modelos"]:
         crear_modelo(m, 0, {})
-        for cand in bh.candidatos(m, CFG, 3, 0):
-            cols = columnas_para({"A"}, excluir_mm=True)
-            bh.construir(m, cand, cols, "A", 0, {**CFG_FE, "modelo_params": {}})          # valida los nombres de hiperparámetros
+        for cand in [mm.cand_defecto(CFG, m)] + mm.candidatos_modelo(m, CFG, 3):
+            bh.construir(m, cand, cols, "A", 0, {**CFG_FE, "modelo_params": {}}, mm.escalar_de(CFG, m))   # valida los nombres
 
 
-def test_mismo_presupuesto_para_todos_los_algoritmos_y_mayor_que_antes():
-    assert CFG["presupuesto_por_modelo"] > bh.cargar_cfg_hp()["presupuesto_por_modelo"]
-    for m in CFG["modelos"]:
-        c = bh.candidatos(m, CFG, CFG["presupuesto_por_modelo"], CFG["semilla_muestreo"])
-        assert len(c) == len({json.dumps(x, sort_keys=True, default=str) for x in c}) == CFG["presupuesto_por_modelo"], m
+def test_el_presupuesto_es_el_de_cada_perfil_sin_repetir_y_empieza_en_el_defecto():
+    for m, p in CFG["modelos"].items():
+        c = mm.candidatos_modelo(m, CFG)
+        assert len(c) == len({json.dumps(x, sort_keys=True, default=str) for x in c}) == p["presupuesto"], m
+        assert c[0] == mm.cand_defecto(CFG, m)
 
 
-def test_los_pesos_de_clase_solo_a_quienes_los_soportan():
-    assert "pesos" not in {c["balanceo"] for c in bh.candidatos("mlp", CFG, 40, 0)}
-    assert "pesos" in {c["balanceo"] for c in bh.candidatos("svm", CFG, 40, 0)}
+def test_los_arboles_no_se_escalan_y_las_distancias_si():
+    cols = columnas_para({"A"}, excluir_mm=True)
+    rf = bh.construir("rf", mm.cand_defecto(CFG, "rf"), cols, "A", 0, {**CFG_FE, "modelo_params": {}}, mm.escalar_de(CFG, "rf"))
+    knn = bh.construir("knn", mm.cand_defecto(CFG, "knn"), cols, "A", 0, {**CFG_FE, "modelo_params": {}}, mm.escalar_de(CFG, "knn"))
+    pasos = lambda p: [n for n, _ in p.named_steps["fe"].transformers[0][1].steps]
+    assert "esc" not in pasos(rf) and "esc" in pasos(knn)
+
+
+def test_el_balanceo_respeta_lo_que_admite_cada_algoritmo():
+    assert {c["balanceo"] for c in mm.candidatos_modelo("knn", CFG)} == {"ninguno"}
+    assert "pesos" not in {c["balanceo"] for c in mm.candidatos_modelo("mlp", CFG)}
+    assert "pesos" in {c["balanceo"] for c in mm.candidatos_modelo("svm", CFG)}
 
 
 # ------------------------------------------------------------------ clasificador jerárquico (otra arquitectura)
@@ -163,7 +187,8 @@ def test_comparar_declara_mejora_solo_con_diferencia_consistente():
 def test_la_mejora_no_toca_test(monkeypatch):
     """Se reemplazan los frutos de test por basura: si el módulo los usara, fallaría o cambiaría el resultado."""
     cfg = json.loads(json.dumps(CFG))
-    cfg.update(modelos=["knn", "logreg"], conjuntos_fe=["A", "A+C+D"], presupuesto_por_modelo=2, semillas=[11], n_jobs=1,
+    cfg["modelos"] = {m: dict(CFG["modelos"][m], presupuesto=2) for m in ("knn", "logreg", "rf")}
+    cfg.update(conjuntos_fe=["A", "A+C+D"], semillas=[11], n_jobs=1,
                diagnostico=dict(sesion_modelos=["knn"], intra_sesion=dict(lote="L3", clases=["Primera", "Tercera"])))
     original = fx.dividir
 
