@@ -5,12 +5,12 @@ Herramientas estadisticas de la tesis (secciones 3.1.8, 3.1.9 y 4.6.4), en un so
 pesadas (numpy / scipy / sklearn):
 
     kappa_cohen            acuerdo por encima del azar entre dos "evaluadores" (modelo vs estandar, operario vs estandar)
-    bootstrap_pareado      IC 95 % por remuestreo de FRUTOS (B = 5 000 en el plan v6; ver `ic_estratificado` para el estratificado) de una metrica o de la diferencia
+    bootstrap_pareado      IC 95 % por remuestreo de FRUTOS (B = 5 000 en el plan v7; ver `ic_estratificado` para el estratificado) de una metrica o de la diferencia
                            de una metrica entre dos clasificadores evaluados sobre los mismos frutos
     mcnemar                prueba pareada de aciertos (exacta si hay pocos discordantes; si no, chi^2 con continuidad)
     wilson                 intervalo de Wilson para una proporcion
     holm                   correccion de Holm para una familia de contrastes
-    no_inferioridad        limite inferior del IC de la diferencia frente a -delta (H7)
+    no_inferioridad        limite inferior del IC de la diferencia frente a -delta (H4)
     verifica_umbral_ic     la regla de la hipotesis general: el LIMITE INFERIOR del IC95 % debe superar el umbral
 
 Todo es determinista (semilla fija) para que los resultados se puedan reproducir.
@@ -85,7 +85,7 @@ def verifica_umbral_ic(ic: dict, umbral: float) -> str:
 
 
 def no_inferioridad(ic_dif: dict, delta: float = 0.05) -> bool:
-    """H7: el limite inferior del IC de (sistema - operario) debe quedar por encima de -delta."""
+    """H4: el limite inferior del IC de (sistema - operario) debe quedar por encima de -delta."""
     return bool(ic_dif["ic_inf"] > -delta)
 
 
@@ -111,7 +111,7 @@ def mcnemar(acierto_a, acierto_b, exacta_hasta: int = 25) -> dict:
         p, test = float(stats.chi2.sf(chi, 1)), "chi2 con continuidad"
     dif = (b - c) / n
     se = np.sqrt(max(b + c - (b - c) ** 2 / n, 0)) / n
-    p1 = float(stats.binom.sf(b - 1, disc, 0.5)) if disc and b > c else (1.0 if disc else 1.0)   # unilateral exacto: A mejor que B
+    p1 = float(stats.binom.sf(b - 1, disc, 0.5)) if disc else 1.0     # unilateral exacto: P(X >= b | b + c), A mejor que B
     return dict(n=int(n), b=b, c=c, discordantes=disc, p=p, p_unilateral=p1, prueba=test, dif=float(dif),
                 ic_inf=float(dif - 1.96 * se), ic_sup=float(dif + 1.96 * se))
 
@@ -151,7 +151,7 @@ def t_corregida(d, n_train: float, n_test: float):
 
 
 def f1_clase(y_ref, y_pred, clase: str) -> float:
-    """F1 de una sola clase (p. ej. Tercera o Fabrica en H5)."""
+    """F1 de una sola clase (p. ej. Tercera o Fabrica en E5)."""
     y_ref, y_pred = np.asarray(y_ref), np.asarray(y_pred)
     return float(f1_score(y_ref == clase, y_pred == clase, zero_division=0)) if (y_ref == clase).any() else float("nan")
 
@@ -173,7 +173,7 @@ def recall_clase(y_ref, y_pred, clase: str) -> float:
 
 
 # =====================================================================================================================
-# PLAN DE TESIS v6 (sección 4.7.4): bootstrap ESTRATIFICADO por categoría con B = 5 000, familia de Holm {H1..H4},
+# PLAN DE TESIS v7 (sección 4.7.4): bootstrap ESTRATIFICADO por categoría con B = 5 000, familia de Holm {H1..H4},
 # kappa de Fleiss, AC1 de Gwet, categoría adyacente y reponderación por prevalencia natural.
 # =====================================================================================================================
 def _a_indices(y, clases):
@@ -440,8 +440,8 @@ def metricas_ponderadas(y_ref, pred, prevalencia: dict, clases=None) -> dict:
 
 # ------------------------------------------------------------------------------------ calibre: IC bootstrap de MAE, RMSE y adyacente
 def ic_calibre(est_mm, ref_mm, cat_ref=None, B: int | None = None, semilla: int | None = None) -> dict:
-    """H1: MAE y RMSE con IC por bootstrap por fruto (estratificado por categoría si se pasa `cat_ref`) y exactitud en categoría adyacente
-    (a partir de los calibres: categoría por calibre estimada vs medida). Los p-valores son la proporción de réplicas que NO cumplen."""
+    """Indicadores DESCRIPTIVOS del calibre (H1 secundarios): MAE, RMSE, sesgo y límites de acuerdo de Bland-Altman, concordancia exacta
+    y exactitud dentro de una categoría adyacente, con IC por bootstrap por fruto (estratificado por categoría si se pasa `cat_ref`)."""
     from src.regla_comercial import categoria_por_calibre_vec
     B = int(B or EST["bootstrap_B"])
     semilla = EST["semilla"] if semilla is None else semilla
@@ -470,7 +470,63 @@ def ic_calibre(est_mm, ref_mm, cat_ref=None, B: int | None = None, semilla: int 
     q = lambda x: (float(np.quantile(x, .025)), float(np.quantile(x, .975)))
     return dict(n=int(n), mae=float(np.abs(err).mean()), mae_ic=q(mae_b), rmse=float(np.sqrt((err ** 2).mean())), rmse_ic=q(rmse_b),
                 adyacente=float(np.nanmean(adj)), adyacente_ic=q(adj_b), exacta=float(exa.mean()), exacta_ic=q(exa_b),
-                sesgo=float(err.mean()), sd_diferencias=float(err.std(ddof=1)) if n > 1 else float("nan"),
-                p_mae=float((np.sum(mae_b >= EST["h1"]["mae_max"]) + 1) / (B + 1)),
-                p_rmse=float((np.sum(rmse_b >= EST["h1"]["rmse_max"]) + 1) / (B + 1)),
-                p_adyacente=float((np.sum(adj_b < EST["h1"]["adyacente_min"]) + 1) / (B + 1)))
+                sesgo=float(err.mean()), sesgo_ic=q(err[idx].mean(1)), sd_diferencias=float(err.std(ddof=1)) if n > 1 else float("nan"),
+                limites_acuerdo=(float(err.mean() - 1.96 * err.std(ddof=1)), float(err.mean() + 1.96 * err.std(ddof=1))) if n > 1
+                else (float("nan"), float("nan")))
+    # Plan v7 (sección 3.1.9): la proporción de réplicas bootstrap que incumplen un umbral NO se usa como valor p. Los IC son descriptivos;
+    # los valores p de H1 salen de pruebas calibradas (t pareada y t de una muestra; ver contraste_calibre).
+
+
+# ------------------------------------------------------------------------------------ pruebas calibradas del plan v7 (sección 4.7.4)
+def contraste_calibre(err_conv, err_prop, umbral_mm: float | None = None) -> dict:
+    """H1. `err_*` = error (estimado − vernier, mm) de cada fruto con la segmentación convencional y la propuesta, sobre los MISMOS frutos.
+    (a) superioridad: d_i = |e_conv,i| − |e_prop,i|; H0: E[d] <= 0 frente a Ha: E[d] > 0 (t pareada unilateral; Wilcoxon de sensibilidad);
+    (b) desempeño requerido: H0: MAE_prop >= umbral frente a Ha: MAE_prop < umbral (t de una muestra unilateral sobre |e_prop|).
+    p(H1) = max(p_a, p_b) (intersección-unión): H1 se sostiene solo si se rechazan AMBAS nulas."""
+    umbral = EST["h1"]["mae_max"] if umbral_mm is None else umbral_mm
+    a, b = np.abs(np.asarray(err_conv, float)), np.abs(np.asarray(err_prop, float))
+    ok = np.isfinite(a) & np.isfinite(b)
+    a, b = a[ok], b[ok]
+    n = int(len(a))
+    if n < 3:
+        return dict(n=n, estado="sin evidencia", p=float("nan"))
+    d = a - b
+    t_sup = stats.ttest_1samp(d, 0.0, alternative="greater")
+    w_sup = stats.wilcoxon(d, alternative="greater") if np.any(d != 0) else None
+    t_umb = stats.ttest_1samp(b, umbral, alternative="less")
+    p = float(max(t_sup.pvalue, t_umb.pvalue))
+    return dict(n=n, mae_conv=float(a.mean()), mae_prop=float(b.mean()), diferencia_mm=float(d.mean()),
+                sd_diferencias=float(d.std(ddof=1)), p_superioridad=float(t_sup.pvalue),
+                p_superioridad_wilcoxon=float(w_sup.pvalue) if w_sup is not None else 1.0, p_umbral=float(t_umb.pvalue), umbral_mm=umbral,
+                relevancia_practica=bool(d.mean() >= EST["h1"]["dif_minima_relevante_mm"]), p=p)
+
+
+def permutacion_pareada(y_ref, pred_a, pred_b, metrica: str = "f1_macro", n_perm: int | None = None, semilla: int | None = None,
+                        clases=None) -> dict:
+    """Prueba de permutación PAREADA por fruto (plan v7, H3): bajo H0 las predicciones de los dos sistemas son intercambiables en cada
+    fruto, así que se intercambian al azar fruto por fruto. p unilateral = P(Δ_perm >= Δ_obs) con la corrección +1."""
+    clases = list(clases or CATEGORIAS)
+    n_perm = int(n_perm or EST["h3"]["permutaciones"])
+    semilla = EST["semilla"] if semilla is None else semilla
+    K = len(clases)
+    y, pa, pb = _a_indices(y_ref, clases), _a_indices(pred_a, clases), _a_indices(pred_b, clases)
+    f = lambda p: np.asarray(_metrica_cm(metrica, matriz_confusion_idx(np.broadcast_to(y, p.shape), p, K), clases), float)
+    obs = float(f(pa[None, :])[0] - f(pb[None, :])[0])
+    rng = np.random.default_rng(semilla)
+    reps = np.empty(n_perm)
+    for i0 in range(0, n_perm, 1000):
+        m = rng.random((min(1000, n_perm - i0), len(y))) < 0.5
+        A, Bm = np.where(m, pb, pa), np.where(m, pa, pb)
+        reps[i0:i0 + len(m)] = f(A) - f(Bm)
+    return dict(diferencia=obs, p_unilateral=float((np.sum(reps >= obs - 1e-12) + 1) / (n_perm + 1)), n_perm=n_perm, n=int(len(y)))
+
+
+def wald_no_inferioridad(estimado: float, reps, delta: float | None = None) -> dict:
+    """No inferioridad (plan v7, H4): H0: θ <= −δ frente a Ha: θ > −δ, con z = (θ̂ + δ) / EE_bootstrap y p = 1 − Φ(z)."""
+    delta = EST["delta_kappa"] if delta is None else delta
+    reps = np.asarray(reps, float)
+    reps = reps[np.isfinite(reps)]
+    se = float(reps.std(ddof=1)) if len(reps) > 1 else float("nan")
+    z = (estimado + delta) / se if se and np.isfinite(se) and se > 0 else float("nan")
+    return dict(estimado=float(estimado), ee_bootstrap=se, z=float(z), delta=delta,
+                p=float(stats.norm.sf(z)) if np.isfinite(z) else float("nan"))

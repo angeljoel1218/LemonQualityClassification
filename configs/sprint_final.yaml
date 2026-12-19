@@ -1,0 +1,68 @@
+# =====================================================================================================================
+# SPRINT FINAL · S7 — ÚLTIMAS MEJORAS DEL MODELO (cierre del último sprint de PI2)
+# Parte de las "ideas de mejora" priorizadas en docs/validacion_experimental.md (sección 6) que pueden ejecutarse con los datos
+# actuales, sin GPU y sin imágenes nuevas:
+#   M1  VALIDEZ DE LOS ATRIBUTOS MEDIDOS      ¿el calibre, el defecto y el color medidos concuerdan con la referencia?   (ideas 2, 3, 10)
+#   M2  CANDIDATOS DE MEJORA + ROBUSTEZ       cada candidato cambia UNA cosa del finalista S6; mismos pliegues (CV 5 × 3);
+#                                             VAL una vez por candidato; robustez a captura con el modelo congelado    (ideas 3, 4, 7)
+#   M3  REGLA DE ADOPCIÓN (preregistrada)     criterio fijado AQUÍ, antes de ejecutar: no inferioridad en F1 + mejora en seguridad
+#   M4  REVISIÓN MANUAL CONFORMAL             conjuntos de predicción por clase (Mondrian) calibrados con predicciones fuera de
+#                                             pliegue de train; se comparan con el umbral de confianza del Sprint 4      (idea 8)
+# Reglas: selección SOLO con train; VAL es control (una evaluación por candidato); TEST no se lee (ni en la auditoría).
+# Uso:  python src/sprint_final.py            (≈ 3-5 min con 2 núcleos)      python src/sprint_final.py --rapido
+# =====================================================================================================================
+semillas: [11, 23, 37]
+cv_folds: 5
+n_jobs: 2
+alfa: 0.05
+bootstrap_B: 5000
+semilla_bootstrap: 20261218
+
+# M2 · candidatos. Cada uno modifica las columnas de TODOS los miembros del finalista (cada miembro conserva su preprocesamiento
+# e hiperparámetros) o envuelve al finalista con la compuerta de la regla jerárquica.
+candidatos:
+  - nombre: "+ P_am (color de la regla)"
+    motivo: "M1: P_am es el atributo medido con mejor validez frente al panel; el finalista no lo usa"
+    agregar: [p_amarillo]
+  - nombre: "+ atributos de la regla (P_am, S, A_def)"
+    motivo: "Idea 3: que la decisión de Fábrica use el defecto medido"
+    agregar: [p_amarillo, severidad_max, A_def_max]
+  - nombre: "Luminancia relativa al fondo (E4)"
+    motivo: "Idea 4: Color es la dimensión dominante y L* codifica la sesión; el fondo sirve de referencia blanca por imagen"
+    reemplazar: {L_media: L_media_rel, L_p10: L_p10_rel, L_p90: L_p90_rel}
+  - nombre: "Invariante a la escala (sin longitudes ni áreas en px)"
+    motivo: "Idea 2: la escala px→mm cambia entre sesiones; prueba de atajo de escala"
+    quitar: [diam_ecu_px, long_polar_px, area_px, ped_diam_px]
+  - nombre: "Compuerta de la regla jerárquica (θ_def y P_am del piloto)"
+    motivo: "Idea 3: Fábrica por regla con los umbrales congelados; el finalista decide el resto"
+    compuerta: true
+
+# robustez de cada candidato (modelo congelado, entradas de VALIDACIÓN deterioradas a nivel de vista y reagregadas)
+robustez:
+  repeticiones: 10
+  escala: [0.90, 1.10]              # distancia/zoom de cámara: longitudes ×s, áreas ×s²
+  exposicion: [0.85, 1.15]          # exposición: L* del fruto Y del fondo ×f (un cambio de luz afecta a toda la imagen)
+  dominante_b: [-6, 6]              # balance de blancos (amarillo aparente)
+  defecto_factor: [0.5, 2.0]        # sub/sobredetección del área de defecto
+  vistas_perdidas: [2]              # se pierden 2 vistas al azar por fruto (repeticiones)
+
+# M3 · regla de adopción, fijada antes de ejecutar. Un candidato es ADMISIBLE si:
+#   (a) no inferior en F1 macro: límite inferior del IC 95 % (Nadeau-Bengio) de ΔF1 en CV >= -margen, y
+#   (b) mejora la seguridad: Δ recall de Fábrica en CV >= ganancia_min_recall, o reduce la tasa media de frutos que cambian de
+#       categoría ante escala y exposición en al menos reduccion_min_cambio (relativa) frente al finalista S6.
+# Entre los admisibles se adopta el de mayor F1 macro en CV. Si ninguno es admisible, se mantiene S6.
+adopcion:
+  margen_no_inferioridad_f1: 0.02
+  ganancia_min_recall: 0.02
+  reduccion_min_cambio: 0.25
+  familias_captura: ["Escala de cámara", "Exposición"]
+
+# M4 · revisión manual conformal
+conformal:
+  alfa: 0.10                         # cobertura objetivo 90 % POR CLASE (Mondrian): también para Fábrica
+  cobertura_umbral_confianza: 0.90   # comparación: umbral de confianza que deja clasificar solo al 90 % de train (Sprint 4)
+  # salvaguarda del despliegue: entre {umbral, conformal, combinado (cualquiera de los dos)} se elige CON TRAIN (fuera de pliegue)
+  # la que captura más errores sin derivar a revisión más de `max_revision` de los frutos; VAL solo se reporta.
+  max_revision: 0.20
+  alfas_curva: [0.02, 0.05, 0.10, 0.15, 0.20, 0.30]
+  coberturas_curva: [0.98, 0.95, 0.90, 0.85, 0.80, 0.70]

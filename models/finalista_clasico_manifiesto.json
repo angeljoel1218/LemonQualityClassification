@@ -55,8 +55,19 @@
     "f1_macro": 0.8626,
     "recall_fabrica": 0.8571
   },
-  "umbral_revision": 0.5503704914686721,
-  "umbral_revision_origen": "logs/validacion_runs/20261211_172747 (train fuera de pliegue, cobertura 0.9)",
+  "umbral_revision": 0.5505,
+  "umbral_revision_origen": "configs/salvaguarda_revision.json (sprint final S7, elegida con train)",
+  "salvaguarda": {
+    "tipo": "umbral",
+    "alfa": 0.1,
+    "q_por_clase": {
+      "Extra": 0.4329670939016248,
+      "Primera": 0.5519371665099502,
+      "Segunda": 0.4590919826455814,
+      "Tercera": 0.6289006508106894,
+      "Fabrica": 0.536483501378574
+    }
+  },
   "rangos_train": {
     "diam_ecu_px": [
       262.481338094517,

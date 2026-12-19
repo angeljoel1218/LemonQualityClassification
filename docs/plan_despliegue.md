@@ -83,3 +83,10 @@ Se registra por sesión (una línea por fruto, en CSV) y se revisa al cierre:
 | 3 | Revisión manual de los derivados; tasa de revisión y concordancia | Tabla de monitoreo |
 | 4 | Ajustes al protocolo de captura según las alertas | Protocolo actualizado (sección 4.6) |
 | 5 | Documentar y versionar (`git tag v0-laboratorio`) | Este documento + README |
+
+
+## Actualización del sprint final (S7)
+
+- La salvaguarda de revisión se eligió **con train** entre umbral de confianza, conformal por clase (Mondrian, α = 0,10) y la combinación de ambos (`python src/sprint_final.py`). Se mantuvo el **umbral** (P máx < 0,55): en train captura 15 de 24 errores derivando el 10 % de los frutos; en VAL, 6 de 10 con el 13,5 %. Queda en `configs/salvaguarda_revision.json`, ligado a la huella del finalista.
+- `exportar` lee ese archivo si la huella coincide y lo copia al manifiesto. `clasificar` devuelve además `categorias_plausibles`, el conjunto conformal con cobertura del 90 % por clase, como evidencia para el operario.
+- Antes de pasar a la v1 hay que resolver lo que bloquea la auditoría de validez (`docs/sprint_final.md`, sección 1): calibre de referencia medido fruto a fruto, escala px→mm de cada sesión y segmentación neuronal de defectos.

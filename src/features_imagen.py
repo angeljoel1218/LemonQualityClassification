@@ -4,7 +4,7 @@ features_imagen.py
 Extracción de features de UNA vista (una imagen). Sin estado: no aprende nada de los datos,
 así que no hay riesgo de fuga (la parte con estado vive en transformadores.py y se ajusta con train).
 
-Flujo por vista (Plan de tesis v6, Tabla 4.2):
+Flujo por vista (Plan de tesis v7, Tabla 4.2):
     1. Máscara del fruto: o bien la entrega el modelo de segmentación (src/segmentacion.py) o se
        calcula con una segmentación clásica de respaldo (distancia de color al fondo + Otsu).
     2. Geometría (px y, si hay escala, mm): ejes, área, circularidad, solidez, excentricidad y el ANCHO ecuatorial
@@ -82,7 +82,7 @@ def segmentar_clasico(lab: np.ndarray, fondo: np.ndarray, p: dict = PARAMS):
 
 def ancho_perpendicular(mask: np.ndarray) -> tuple:
     """(ancho_px, largo_px): extensión máxima de la máscara PERPENDICULAR al eje longitudinal y a lo largo de él.
-    El eje longitudinal se toma del rectángulo de mínima área que envuelve la máscara (Plan v6, sección 4.6.3)."""
+    El eje longitudinal se toma del rectángulo de mínima área que envuelve la máscara (Plan v7, sección 4.6.3)."""
     cnts, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
     c = max(cnts, key=cv2.contourArea)
     (cx, cy), (w_, h_), ang = cv2.minAreaRect(c)
@@ -200,7 +200,7 @@ def features_color_defecto_textura(img_bgr, lab, mask, diam_px, p: dict = PARAMS
 
 
 def features_vista(img_bgr: np.ndarray, mask=None, mm_por_px=None, p: dict = PARAMS, mascaras_defecto=None,
-                   h_am: float | None = None) -> dict:
+                   h_am: float | None = None, respaldo_clasico: bool = True) -> dict:
     """Todas las features de una vista. `mask` (0/255) permite usar la segmentación del modelo profundo (y
     `mascaras_defecto` las máscaras de defecto con su tipo); si son None se usa la segmentación clásica de respaldo."""
     t0 = time.perf_counter()
@@ -209,7 +209,7 @@ def features_vista(img_bgr: np.ndarray, mask=None, mm_por_px=None, p: dict = PAR
     gris = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
     out = dict(seg_ok=False, brillo_fondo=float(fondo[0]),
                nitidez=float(cv2.Laplacian(gris, cv2.CV_64F).var()))
-    if mask is None:
+    if mask is None and respaldo_clasico:       # el flujo híbrido NO usa el respaldo: si su segmentación falla, la vista queda sin segmentar
         mask = segmentar_clasico(lab, fondo, p)
     if mask is not None and int((mask > 0).sum()) >= p["min_frac_area"] * mask.size:
         geo = features_geometricas(mask)

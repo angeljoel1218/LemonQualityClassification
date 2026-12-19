@@ -24,7 +24,7 @@ Responde: **¿en qué variables se apoya el clasificador y tiene sentido físico
 ## Límites
 
 - Importancia ≠ causalidad ni necesidad: si hay una variable equivalente, ninguna parece indispensable.
-- Es importancia **para estos modelos clásicos sobre features**; no describe al modelo profundo (MVCNN/multitarea), que requerirá su propio análisis (p. ej. mapas de activación).
+- Es importancia **para estos modelos clásicos sobre features**; no describe a la arquitectura del plan v7 (segmentación neuronal y clasificador directo ResNet-50), que requerirá su propio análisis (p. ej. mapas de activación).
 - Se calcula solo con train; el conjunto de prueba no se usa.
 
 ## Ejecutar

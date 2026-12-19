@@ -229,9 +229,9 @@ def construir_en(doc, d: dict, con_titulo: bool = True):
             if f["primera"] is False and len(to.rows) - 1 - inicio == f["n"] - 1:      # última dimensión: combina la variable
                 for j in range(3):
                     to.cell(inicio, j).merge(to.cell(len(to.rows) - 1, j))
-        doc.add_paragraph().add_run("Nota. X1–X5 son los factores de los experimentos E1–E5; X6 y Y6 son criterios de control y de "
-                                    "ingeniería, no hipótesis. Los atributos de calibre, defecto y color que usa la regla comercial se "
-                                    "operacionalizan en la Tabla 7 del plan.").font.size = Pt(8)
+        doc.add_paragraph().add_run("Nota. X1–X4 son los factores confirmatorios (E1, E2, E3 y operarios) y X5–X7 los exploratorios (E4–E6); "
+                                    "Y5 y Y6 son indicadores secundarios, no hipótesis. Los atributos de calibre, defecto y color que usa la "
+                                    "regla comercial se operacionalizan en la Tabla 4.2 del plan v7.").font.size = Pt(8)
 
     doc.add_page_break()
     doc.add_heading("Trazabilidad con el repositorio", 2 if not con_titulo else 1)
@@ -277,7 +277,7 @@ COLOR_EVIDENCIA = {"Cumple": "#DDEEDD", "No cumple": "#F6D5D5", "Parcial": "#FFF
 
 
 def evidencia_actual(procesados: Path, logs: Path | None = None, raw: Path | None = None):
-    """Compara los indicadores de la matriz v6 con lo que HOY se puede medir con los datos y corridas del repositorio.
+    """Compara los indicadores de la matriz (plan v7) con lo que HOY se puede medir con los datos y corridas del repositorio.
     Estados: Cumple / No cumple (medido) · Parcial · Pendiente · Informativo. Nunca usa la PRUEBA salvo que ya esté registrada en
     logs/resultados (generada una sola vez por src/experimentos.py)."""
     import numpy as np
@@ -322,28 +322,31 @@ def evidencia_actual(procesados: Path, logs: Path | None = None, raw: Path | Non
     f4 = lambda x: "-" if x is None or (isinstance(x, float) and not np.isfinite(x)) else f"{x:.2f}"
     if ctr:
         h1 = ctr["H1"]
-        add("H1", "MAE / RMSE / exactitud adyacente del calibre", "≤ 0,50 mm / ≤ 0,70 mm / ≥ 0,98",
-            f"MAE {f4(h1.get('mae'))} mm, RMSE {f4(h1.get('rmse'))} mm, adyacente {f4(h1.get('adyacente'))}" if h1.get("n") else "sin calibre", est_de("H1"), "Prueba")
+        add("H1", "MAE del calibre: convencional frente a neuronal", "Δ MAE > 0 y MAE_prop < 0,50 mm",
+            f"MAE conv {f4(h1.get('mae_conv'))} mm, neuronal {f4(h1.get('mae_prop'))} mm (p {f4(h1.get('p'))})" if h1.get("n", 0) >= 3 else "sin calibre",
+            est_de("H1"), "Prueba")
         h2 = ctr["H2"]
-        add("H2", "Incremento del recall de Fábrica (5 vistas − 1 vista)", "≥ 15 pp, límite inferior IC > 0",
-            f"{f4(h2.get('diferencia_pp'))} pp (IC inf {f4(h2.get('ic_inf'))})" if "diferencia" in h2 else "sin evidencia", est_de("H2"), "Prueba")
+        add("H2", "Sensibilidad de Fábrica (5 vistas − 1 vista)", "Δ > 0 (McNemar exacta); relevancia ≥ 15 pp",
+            f"{f4(h2.get('diferencia_pp'))} pp (p {f4(h2.get('p'))})" if "diferencia" in h2 else "sin evidencia", est_de("H2"), "Prueba")
         h3 = ctr["H3"]
-        add("H3", "Diferencia de F1 macro híbrido − directo", "límite inferior IC > 0 (≥ 0,05 relevancia)",
-            f"{f4(h3.get('diferencia'))} (IC inf {f4(h3.get('ic_inf'))})" if "diferencia" in h3 else "sin evidencia", est_de("H3"), "Prueba")
+        add("H3", "Diferencia de F1 macro híbrido − directo", "Δ > 0 (permutación pareada); relevancia ≥ 0,05",
+            f"{f4(h3.get('diferencia'))} (p {f4(h3.get('p'))})" if "diferencia" in h3 else "sin evidencia", est_de("H3"), "Prueba")
         h4 = ctr["H4"]
-        add("H4", "κ_sis − κ_op", "límite inferior IC ≥ −0,05", f"{f4(h4.get('estimado'))} (IC inf {f4(h4.get('ic_inf'))})" if "estimado" in h4 else "sin operarios",
+        add("H4", "κ_sis − κ_op", "> −0,05 (Wald unilateral)", f"{f4(h4.get('estimado'))} (p {f4(h4.get('p'))})" if "estimado" in h4 else "sin operarios",
             est_de("H4"), "Prueba")
         hg = ctr["HG"]
         add("General", "F1 macro (límite inferior del IC95 %)", "≥ 0,85", f"{f4(hg['f1_macro'])} (IC inf {f4(hg['ic_inf'])})", "Cumple" if hg["acepta"] else "No cumple", "Prueba")
     else:
-        for h, ind, meta_ in (("H1", "MAE / RMSE / exactitud adyacente del calibre", "≤ 0,50 / ≤ 0,70 mm / ≥ 0,98"),
-                              ("H2", "Incremento del recall de Fábrica", "≥ 15 pp"), ("H3", "F1 macro híbrido − directo", "IC inf > 0"),
-                              ("H4", "κ_sis − κ_op", "≥ −0,05"), ("General", "F1 macro (IC inf)", "≥ 0,85")):
+        for h, ind, meta_ in (("H1", "MAE del calibre: convencional frente a neuronal", "Δ MAE > 0 y MAE_prop < 0,50 mm"),
+                              ("H2", "Sensibilidad de Fábrica (5 vistas − 1 vista)", "Δ > 0; relevancia ≥ 15 pp"),
+                              ("H3", "F1 macro híbrido − directo", "Δ > 0; relevancia ≥ 0,05"),
+                              ("H4", "κ_sis − κ_op", "> −0,05"), ("General", "F1 macro (IC inf)", "≥ 0,85")):
             add(h, ind, meta_, "la prueba aún no se evalúa", "Pendiente", "Se evalúa UNA sola vez con modelos y umbrales congelados")
     des = (r or {}).get("desarrollo", {})
-    hb = des.get("hibrido_base_val")
+    hb = des.get("hibrido_val")
     if hb:
-        add("Desarrollo", "Híbrido en validación (informativo)", "—", f"F1 macro {f4(hb['f1_macro'])}; MAE {f4(hb.get('mae'))} mm", "Informativo", "No es resultado confirmatorio")
+        add("Desarrollo", "Híbrido en validación (informativo)", "—", f"F1 macro {f4(hb['f1_macro']['estimado'])}; sin categoría {hb['sin_categoria']}",
+            "Informativo", "No es resultado confirmatorio")
     return pd.DataFrame(filas, columns=["Hipótesis/objetivo", "Indicador", "Meta", "Valor actual", "Estado", "Nota"])
 
 

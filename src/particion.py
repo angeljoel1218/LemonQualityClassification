@@ -1,7 +1,7 @@
 """
 particion.py
 ------------
-Partición train / val / test CONGELADA del Plan de tesis v6 (secciones 4.4 y 4.5; Tabla 4.1).
+Partición train / val / test CONGELADA del Plan de tesis v7 (secciones 4.4 y 4.5; Tabla 4.1).
 
 Reglas ("divide primero, transforma después"):
   * Unidad de partición: el FRUTO. Las 5 vistas de un fruto van siempre al mismo subconjunto (partición por grupos).
@@ -221,7 +221,7 @@ def particionar(df: pd.DataFrame, semilla: int = SEMILLA_PARTICION, reservado="a
 
 
 def asignar_subconjuntos(df: pd.DataFrame, semilla: int = SEMILLA_PARTICION, proporciones=None, reservado=None) -> pd.DataFrame:
-    """Devuelve df[['id_fruto','subset']] con subset en {train, val, test} (v4: por cuotas y prueba balanceada).
+    """Devuelve df[['id_fruto','subset']] con subset en {train, val, test} (plan v7: por cuotas y prueba balanceada).
     `reservado=None` por defecto aquí (la ejecución oficial con `main` usa 'auto'). Con `proporciones` explícitas (p. ej.
     (0.70, 0.15, 0.15)) se usa el esquema proporcional LEGADO, solo para análisis exploratorios."""
     if proporciones is not None:

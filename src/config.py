@@ -1,7 +1,7 @@
 """
 config.py
 ---------
-Lee `configs/proyecto.yaml` (parámetros del Plan de tesis v6) y expone constantes y utilidades comunes.
+Lee `configs/proyecto.yaml` (parámetros del Plan de tesis v7) y expone constantes y utilidades comunes.
 El resto de los módulos importan de aquí en vez de repetir números (intervalos de calibre, cuotas, B, δ, etc.).
 """
 from __future__ import annotations
@@ -62,3 +62,10 @@ TOTAL_VALIDOS = sum(CUOTAS_VALIDAS.values())       # 1 500
 TOTAL_TRAIN = sum(int(v["train"]) for v in CUOTAS.values())   # 880
 TOTAL_VAL = sum(int(v["val"]) for v in CUOTAS.values())       # 220
 TOTAL_TEST = sum(int(v["test"]) for v in CUOTAS.values())     # 400
+
+
+def ruta_imagen(ruta) -> Path:
+    """Ruta de una imagen del índice como Path utilizable en Windows, Linux y Colab: convierte los separadores '\\' que deja un
+    índice generado en Windows y resuelve las rutas relativas desde la raíz del repositorio."""
+    r = Path(str(ruta).replace("\\", "/"))
+    return r if r.is_absolute() else ROOT / r

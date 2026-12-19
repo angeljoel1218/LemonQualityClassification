@@ -4,9 +4,9 @@ evidencia_hipotesis.py
 Calcula, con las features clasicas ya extraidas, las medidas que la tesis pide para las hipotesis que HOY se pueden
 acotar. Son SUSTITUTOS (no el modelo profundo): sirven para dejar listo el analisis y fijar la linea base.
 
-    H3 / E4   defectos que pasan sin detectarse: 1 vista ecuatorial (0 grados) frente a las 5 vistas (McNemar pareado)
-    H4 / E1   linea base SIN preprocesamiento: F1 de color/madurez y F1 del par Primera-Segunda
-    H5 / E3   F1 de Tercera y Fabrica con y sin balanceo (sobre los resultados del baseline)
+    H2 / E2   defectos que pasan sin detectarse: 1 vista ecuatorial (0 grados) frente a las 5 vistas (McNemar pareado)
+    E4        linea base SIN preprocesamiento: F1 de color/madurez y F1 del par Primera-Segunda (exploratorio)
+    E5        F1 de Tercera y Fabrica con y sin balanceo (sobre los resultados del baseline; exploratorio)
 
 Todo se calcula con frutos de train+val SIN usar TEST. La referencia de "Fabrica por defecto" sale del panel
 (`severidad_defecto_panel >= theta_def_panel`), nunca de las imagenes.
@@ -28,7 +28,7 @@ VISTAS_EQ = ["0", "90", "180", "270"]
 VISTAS_TODAS = VISTAS_EQ + ["pedunculo"]
 
 
-# ------------------------------------------------------------------------------------ H3 / E4
+# ------------------------------------------------------------------------------------ H2 / E2
 def _ref_fabrica_defecto(frutos: pd.DataFrame, theta_panel: float) -> pd.DataFrame:
     """Frutos de Fabrica POR DEFECTO segun el panel: categoria de referencia Fabrica y severidad >= theta_panel."""
     from src.eda import normalizar_categorias
@@ -36,7 +36,7 @@ def _ref_fabrica_defecto(frutos: pd.DataFrame, theta_panel: float) -> pd.DataFra
     return frutos[(cat == "Fabrica") & (frutos["severidad_defecto_panel"] >= theta_panel)][["id_fruto"]]
 
 
-def e4_defectos_omitidos(vistas: pd.DataFrame, frutos: pd.DataFrame, theta_ratio: float = 0.02,
+def e2_defectos_omitidos(vistas: pd.DataFrame, frutos: pd.DataFrame, theta_ratio: float = 0.02,
                          theta_panel: float = 0.5, vista_unica: str = "0", subconjuntos=None) -> dict:
     """Proporcion de frutos de Fabrica POR DEFECTO que el detector NO marca, con 1 vista frente a 5 vistas.
 
@@ -67,17 +67,17 @@ def e4_defectos_omitidos(vistas: pd.DataFrame, frutos: pd.DataFrame, theta_ratio
                 vista_unica=vista_unica, meta_pp=15.0, cumple=bool(100 * (om1 - om5) / max(n, 1) >= 15.0 and mc["p"] < 0.05))
 
 
-def e4_barrido_umbrales(vistas, frutos, umbrales=(0.005, 0.01, 0.02, 0.03, 0.05, 0.10), **kw) -> pd.DataFrame:
-    """E4 para varios umbrales de fraccion de defecto: muestra cuanto depende la conclusion del umbral."""
+def e2_barrido_umbrales(vistas, frutos, umbrales=(0.005, 0.01, 0.02, 0.03, 0.05, 0.10), **kw) -> pd.DataFrame:
+    """E2 para varios umbrales de fraccion de defecto: muestra cuanto depende la conclusion del umbral."""
     filas = []
     for t in umbrales:
-        r = e4_defectos_omitidos(vistas, frutos, theta_ratio=t, **kw)
+        r = e2_defectos_omitidos(vistas, frutos, theta_ratio=t, **kw)
         filas.append(dict(theta_ratio=t, omitidos_1vista_pct=r["pct_omitidos_1vista"], omitidos_5vistas_pct=r["pct_omitidos_5vistas"],
                           reduccion_pp=r["reduccion_pp"], p_mcnemar=r["mcnemar"]["p"]))
     return pd.DataFrame(filas)
 
 
-def e4_por_vista(vistas, frutos, theta_ratio=0.02, theta_panel=0.5, subconjuntos=None) -> pd.DataFrame:
+def e2_por_vista(vistas, frutos, theta_ratio=0.02, theta_panel=0.5, subconjuntos=None) -> pd.DataFrame:
     """Que vista detecta mas defectos de Fabrica (aporte marginal de cada una)."""
     f = frutos[frutos["subset"].isin(subconjuntos)] if subconjuntos is not None and "subset" in frutos else frutos
     ref = _ref_fabrica_defecto(f, theta_panel)["id_fruto"]
@@ -89,10 +89,10 @@ def e4_por_vista(vistas, frutos, theta_ratio=0.02, theta_panel=0.5, subconjuntos
     return pd.DataFrame(filas)
 
 
-# ------------------------------------------------------------------------------------ H4 / E1
-def h4_linea_base(df: pd.DataFrame, cols, semillas=(0, 1, 2), n_splits: int = 5) -> dict:
+# ------------------------------------------------------------------------------------ E4 (exploratorio)
+def e4_linea_base(df: pd.DataFrame, cols, semillas=(0, 1, 2), n_splits: int = 5) -> dict:
     """F1 de color/madurez (clase del panel a partir de las features de COLOR) y F1 del par Primera-Segunda,
-    SIN preprocesamiento de brillo/color. Es la linea base contra la que E1 debe sumar +5 y +3 puntos.
+    SIN preprocesamiento de brillo/color. Es la linea base contra la que se compara la corrección de iluminación y color (E4).
     Se calcula con predicciones fuera de muestra (CV) sobre `df` (pasar solo train)."""
     out = {}
     d = df.dropna(subset=["color_panel"]).copy()
@@ -123,8 +123,8 @@ def h4_linea_base(df: pd.DataFrame, cols, semillas=(0, 1, 2), n_splits: int = 5)
     return out
 
 
-# ------------------------------------------------------------------------------------ H5 / E3
-def h5_por_clase(res: pd.DataFrame, cmp_: pd.DataFrame | None = None) -> pd.DataFrame:
+# ------------------------------------------------------------------------------------ E5 (exploratorio)
+def e5_por_clase(res: pd.DataFrame, cmp_: pd.DataFrame | None = None) -> pd.DataFrame:
     """F1 en CV de Tercera y Fabrica en el baseline y en cada variante de balanceo (V2), con el cambio frente al BASE."""
     cols = [c for c in ("cv_f1_Tercera_media", "cv_f1_pos_media") if c in res.columns]
     if not cols:

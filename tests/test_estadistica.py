@@ -71,7 +71,7 @@ def test_f1_par_y_por_clase():
 
 # ------------------------------------------------------------------ regla comercial
 def test_regla_comercial_jerarquica():
-    """Plan v4: intervalos semiabiertos 35 / 37 / 39 con techo en 42 mm; Fábrica por S >= theta_def (en alguna vista) o P_am >= p_am."""
+    """Plan v7: intervalos semiabiertos 35 / 37 / 39 con techo en 42 mm; Fábrica por S >= theta_def (en alguna vista) o P_am >= p_am."""
     u = rc.UmbralesRegla(theta_def=2, p_am=0.30)
     assert rc.clasificar(40, 0.0, 0, u) == "Extra" and rc.clasificar(39.0, 0.0, 0, u) == "Extra" and rc.clasificar(42.0, 0.0, 0, u) == "Extra"
     assert rc.clasificar(38.99, 0.0, 0, u) == "Primera" and rc.clasificar(37.0, 0.0, 0, u) == "Primera"
@@ -153,6 +153,6 @@ def test_e4_cuenta_defectos_omitidos_con_una_y_cinco_vistas():
             filas.append(dict(id_fruto=f"F{i}", vista=v, seg_ok=True, defecto_ratio=0.2 if v == "90" else 0.0))
     vistas = pd.DataFrame(filas)
     frutos = pd.DataFrame(dict(id_fruto=[f"F{i}" for i in range(10)], y="Fabrica", severidad_defecto_panel=1.0, subset="train"))
-    r = eh.e4_defectos_omitidos(vistas, frutos)
+    r = eh.e2_defectos_omitidos(vistas, frutos)
     assert r["omitidos_1vista"] == 10 and r["omitidos_5vistas"] == 0 and r["reduccion_pp"] == pytest.approx(100.0)
     assert r["mcnemar"]["p"] < 0.01 and r["cumple"]

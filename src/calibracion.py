@@ -1,22 +1,22 @@
 """
 calibracion.py
 --------------
-Evaluacion del calibre ecuatorial (hipotesis H1 / objetivo OE1 del Plan de tesis v6).
+Evaluacion del calibre ecuatorial (hipotesis H1 / objetivo OE1 del Plan de tesis v7, experimento E1).
 
-Meta de H1: MAE <= 0,50 mm (el LIMITE SUPERIOR del IC95 % no excede 0,50), RMSE <= 0,70 mm (limite superior del IC tambien
-<= 0,70) y exactitud dentro de una categoria adyacente >= 0,98 (k = 1 Tercera .. 4 Extra; |k_est - k_ref| <= 1). La
-concordancia exacta de categoria por calibre se reporta con su IC como dato DESCRIPTIVO, sin umbral. El error se reporta
-ademas en los calibres criticos 34,5; 35; 36; 37; 38; 39 y 42 mm y con el grafico de Bland y Altman (1986).
+H1 (plan v7, sección 3.3.2): Δ = MAE_conv − MAE_prop > 0 (t pareada unilateral sobre |e_conv| − |e_prop|, Wilcoxon como sensibilidad)
+y MAE_prop < 0,50 mm (t de una muestra unilateral); el valor p de H1 es el mayor de ambos. Diferencia mínima relevante: 0,10 mm
+(≈ un píxel). RMSE, sesgo, límites de acuerdo de Bland y Altman (1986), concordancia exacta por calibre y exactitud dentro de una
+categoría adyacente se reportan con IC como indicadores SECUNDARIOS, sin umbral. El error se reporta además en los calibres
+críticos 34,5; 35; 36; 37; 38; 39 y 42 mm.
 
-El calibre en mm sale de la mascara y de la escala de la sesion (ecuacion 2: d_mm = s * d_px, con
-s = d_ref_mm / d_ref_px, objeto de referencia en el plano del fruto). Esa escala vive en
-`data/raw/calibracion_sesiones.csv`. SI ESE ARCHIVO NO EXISTE, `diam_ecu_mm` queda vacio y H2 no se puede medir.
+El calibre en mm sale de la máscara y de la escala de la sesión (ecuación 2: d_mm = s · d_px, s = d_ref_mm / d_ref_px, objeto de
+referencia en el plano ecuatorial del fruto; sección 4.6.3). Esa escala vive en `data/raw/calibracion_sesiones.csv` (una fila por
+sesión real lote + fecha; `preprocesamiento.escalas_de_sesiones` la calcula desde la foto del patrón). Sin ella `d_est_mm` queda
+vacío y H1 no se puede medir.
 
-Mientras no exista, `escala_provisional` ofrece un SUSTITUTO de diagnostico: estima mm/px de cada sesion
-(lote, fecha) como la mediana de calibre_mm_ref / diam_ecu_px usando SOLO los frutos de train. NO reemplaza a la
-calibracion del protocolo (seccion 4.5.3): usa la etiqueta como patron y no detecta paralaje ni inclinacion.
-Sirve para saber si el diametro en pixeles contiene informacion de calibre y para dejar el codigo de la
-evaluacion listo.
+`escala_provisional` estima mm/px de cada sesión con calibre_mm_ref / diam_ecu_px de train. Es SOLO un diagnóstico: usa la etiqueta
+como patrón, no detecta paralaje ni inclinación y, si cada sesión contiene una sola categoría, reproduce la etiqueta por construcción.
+Nunca se usa en los contrastes.
 """
 from __future__ import annotations
 
@@ -66,7 +66,7 @@ def error_por_calibre_critico(estimado, referencia, criticos=CALIBRES_CRITICOS,
 
 
 def categoria_por_calibre(mm) -> np.ndarray:
-    """Categoria por calibre con los intervalos semiabiertos del plan v6 (35 / 37 / 39; > 42 = Fuera_de_alcance)."""
+    """Categoria por calibre con los intervalos semiabiertos del plan v7 (35 / 37 / 39; > 42 = Fuera_de_alcance)."""
     from src.regla_comercial import categoria_por_calibre_vec
     return categoria_por_calibre_vec(mm)
 
@@ -79,24 +79,30 @@ def cambios_de_categoria(estimado, referencia) -> dict:
     return dict(n=int(ok.sum()), cambian=int(cambia.sum()), pct=float(100 * cambia.sum() / max(ok.sum(), 1)))
 
 
-def evaluar_h1(estimado, referencia, cat_ref=None, B: int | None = None) -> dict:
-    """H1 completa: MAE/RMSE/adyacente con IC por bootstrap (estratificado por categoria si se pasa `cat_ref`), error en calibres
-    criticos y cumplimiento de cada criterio. Cada criterio se cumple si el limite (superior para MAE/RMSE, estimado para la
-    exactitud adyacente) satisface el umbral del plan; el p-valor de cada uno alimenta la familia de Holm (contrastes.py)."""
+def describir_calibre(estimado, referencia, cat_ref=None, B: int | None = None) -> dict:
+    """Indicadores DESCRIPTIVOS de un método de estimación del calibre frente al vernier (con IC por bootstrap por fruto) y error en
+    los calibres críticos. Sirve para cada brazo de E1 y para el desarrollo (validación)."""
     from src import estadistica as est
-    h1 = _C.EST["h1"]
     r = est.ic_calibre(estimado, referencia, cat_ref, B)
     if r.get("n", 0) == 0:
-        return dict(n=0, cumple=False)
-    r["criterios"] = dict(
-        mae=dict(valor=r["mae"], limite=r["mae_ic"][1], umbral=h1["mae_max"], cumple=bool(r["mae_ic"][1] <= h1["mae_max"]), p=r["p_mae"]),
-        rmse=dict(valor=r["rmse"], limite=r["rmse_ic"][1], umbral=h1["rmse_max"], cumple=bool(r["rmse_ic"][1] <= h1["rmse_max"]), p=r["p_rmse"]),
-        adyacente=dict(valor=r["adyacente"], limite=r["adyacente_ic"][0], umbral=h1["adyacente_min"],
-                       cumple=bool(r["adyacente"] >= h1["adyacente_min"]), p=r["p_adyacente"]))
-    r["cumple"] = all(c["cumple"] for c in r["criterios"].values())
-    r["p_h1"] = max(c["p"] for c in r["criterios"].values())          # "su valor p es el mayor de los de sus criterios"
+        return dict(n=0)
     r["criticos"] = error_por_calibre_critico(estimado, referencia).to_dict("records")
     return r
+
+
+def evaluar_h1(est_convencional, est_propuesto, referencia, cat_ref=None, B: int | None = None) -> dict:
+    """H1 del plan v7 (E1): segmentación convencional frente a neuronal con la MISMA calibración y el MISMO cálculo del diámetro, sobre
+    los MISMOS frutos. Contraste calibrado (t pareada + t de una muestra; p = el mayor) y descriptivos de cada método."""
+    from src import estadistica as est
+    c, pr, r = (np.asarray(x, float) for x in (est_convencional, est_propuesto, referencia))
+    ok = np.isfinite(c) & np.isfinite(pr) & np.isfinite(r)
+    if ok.sum() == 0:
+        return dict(n=0, estado="sin evidencia", p=np.nan)
+    cat = None if cat_ref is None else np.asarray(cat_ref, object)[ok]
+    out = est.contraste_calibre(c[ok] - r[ok], pr[ok] - r[ok])
+    out["convencional"] = describir_calibre(c[ok], r[ok], cat, B)
+    out["propuesto"] = describir_calibre(pr[ok], r[ok], cat, B)
+    return out
 
 
 def figura_bland_altman(estimado, referencia, ruta=None, titulo="Bland-Altman del calibre (imagen - vernier)"):

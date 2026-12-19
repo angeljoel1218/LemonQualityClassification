@@ -20,7 +20,7 @@ Protocolo (identico a Feature Engineering):
     * Se registra configuracion, metricas, costo (ajuste) y latencia (extraccion + prediccion).
 
 Metricas (seccion 4.6.4 de la tesis): F1 macro (central), exactitud balanceada, kappa de Cohen frente a la referencia,
-recall / F1 / PR-AUC de Fabrica y F1 por clase (Tercera y Fabrica: H5). En VALIDACION se guardan ademas las predicciones por
+recall / F1 / PR-AUC de Fabrica y F1 por clase (Tercera y Fabrica: E5). En VALIDACION se guardan ademas las predicciones por
 fruto (`predicciones_val.csv`) para el bootstrap pareado (B = 1000) y la prueba de McNemar de la tesis.
 
 Salidas:  logs/baseline_runs/<corrida>/  y  logs/metrics_baseline.txt  (+ logs/baseline_historial.csv)

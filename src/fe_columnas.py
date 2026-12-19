@@ -172,4 +172,25 @@ def crear_features_extra(df: pd.DataFrame) -> pd.DataFrame:
     d["defecto_x_amarillez"] = d["defecto_max"] * d["indice_amarillez"]
     d["uniformidad_defecto"] = d["defecto_media"] / (d["defecto_max"].abs() + eps)
     d["textura_rel"] = d["lap_var"] / (d["grad_media"].abs() + eps)
+    return crear_features_luz_relativa(d)
+
+
+# ----------------------------------------------------------------------------- Luminancia relativa al fondo (Sprint final, S7)
+# El fondo de la cabina es el mismo en todas las sesiones, así que su luminosidad funciona como referencia blanca de cada imagen:
+# dividir L* del fruto entre L* del fondo cancela un cambio de exposición (multiplicativo). Es una corrección SIN ESTADO por imagen
+# (no usa la sesión, el lote ni la etiqueta), análoga a la carta de color de E4 pero con la información que ya existe.
+COLS_LUZ_REL = ["L_media_rel", "L_p10_rel", "L_p90_rel"]
+DIMENSIONES["Color"] += COLS_LUZ_REL
+DIMENSION_DE.update({c: "Color" for c in COLS_LUZ_REL})
+
+
+def crear_features_luz_relativa(df: pd.DataFrame) -> pd.DataFrame:
+    """L* del fruto / L* del fondo (× 100). Si la tabla no trae `brillo_fondo`, no crea nada."""
+    if "brillo_fondo" not in df:
+        return df
+    d = df.copy()
+    fondo = d["brillo_fondo"].where(d["brillo_fondo"] > 1e-6)
+    for c, nuevo in zip(("L_media", "L_p10", "L_p90"), COLS_LUZ_REL):
+        if c in d:
+            d[nuevo] = 100.0 * d[c] / fondo
     return d

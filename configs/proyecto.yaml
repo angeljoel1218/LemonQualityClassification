@@ -1,5 +1,5 @@
 # =====================================================================================================================
-# Parámetros CENTRALES del proyecto, alineados con el Plan de tesis v6 (Plan_de_Tesis_Limon_UNI_v6).
+# Parámetros CENTRALES del proyecto, alineados con el Plan de tesis v7 (tesis/Plan_de_Tesis_Limon_UNI_v7.docx).
 # Es la fuente única de: categorías, intervalos de calibre, cuotas, partición, umbrales de la regla comercial,
 # estadística confirmatoria (B, δ, α) y presupuesto de búsqueda. `src/config.py` lo lee; el resto del código no
 # repite estos números. Lo marcado `provisional: true` se fija con el panel en la PRUEBA PILOTO (sección 4.6.7) y
@@ -51,16 +51,26 @@ rubrica:
   # equivalencia de la escala histórica 0-1 de etiquetas.csv (severidad_defecto_panel) a niveles 0-3
   severidad_panel_a_nivel: {0.0: 0, 0.25: 1, 0.5: 2, 0.75: 3, 1.0: 3}
 
-# ---- Estadística confirmatoria (sección 3.3 y 4.7.4)
+# ---- Experimentos del plan v7 (Tabla 4.4). E1-E3 confirmatorios (H1-H3) y la comparación con operarios (H4); E4-E6 exploratorios.
+#   E1 segmentación convencional vs neuronal (calibre, H1) · E2 1 vista (0°) vs 5 vistas (Fábrica, H2) · E3 híbrido vs directo (F1, H3)
+#   E4 corrección de iluminación/color · E5 balanceo de clases (clasificador directo) · E6 perturbaciones leves de luminancia
+
+# ---- Estadística confirmatoria (secciones 3.3.2 y 4.7.4)
 estadistica:
   alfa: 0.05
-  bootstrap_B: 5000                  # bootstrap estratificado por categoría (v3 usaba 1 000)
+  bootstrap_B: 5000                  # bootstrap estratificado por categoría
   semilla: 20261112
   delta_kappa: 0.05                  # margen de no inferioridad de H4
   hg_f1_macro_min: 0.85              # límite inferior del IC 95 % de F1 macro >= 0,85
-  h1: {mae_max: 0.50, rmse_max: 0.70, adyacente_min: 0.98}
+  # H1: (a) superioridad Δ = MAE_conv − MAE_prop > 0 (t pareada unilateral; Wilcoxon como sensibilidad) y (b) MAE_prop < 0,50 mm
+  #     (t de una muestra unilateral); p(H1) = el mayor de ambos. RMSE, sesgo, límites de acuerdo, concordancia exacta y adyacente: IC, sin umbral.
+  h1: {mae_max: 0.50, dif_minima_relevante_mm: 0.10}
+  # H2: McNemar exacta unilateral sobre los frutos de Fábrica; relevancia práctica: Δ estimado >= 15 pp (mejora poblacional de
+  #     >= 15 pp solo si el límite inferior del IC supera 0,15)
   h2: {incremento_pp_min: 15.0}
-  h3: {diferencia_relevante: 0.05}
+  # H3: permutación pareada por fruto (10 000) de la diferencia de F1 macro; IC por bootstrap pareado estratificado; relevancia >= 0,05
+  h3: {diferencia_relevante: 0.05, permutaciones: 10000}
+  # H4: Wald unilateral con error estándar bootstrap pareado por fruto: H0 κ_sis − κ_op <= −δ
   panel: {kappa_fleiss_min: 0.75, repetibilidad_min: 0.80}
   segmentacion: {iou_anotadores_min: 0.70}
   latencia_ms_max: 200.0
@@ -82,6 +92,7 @@ busqueda:
   configs_modelo_principal: 8        # YOLOv8-seg (búsqueda aleatoria)
   configs_candidato_alternativo: 3   # Mask R-CNN, 1 semilla
   configs_clasificador_directo: 8    # ResNet-50 de 5 vistas
+  configs_segmentacion_convencional: 8   # E1: canal de color y elemento estructurante de la segmentación convencional (solo validación)
   margen_mae_seleccion_mm: 0.05      # a igualdad práctica (dif. de MAE < 0,05 mm) se elige el de menor costo
 
 # ---- Modelos de aprendizaje profundo

@@ -1,4 +1,4 @@
-"""Pruebas de los modulos del Plan de tesis v4 (sin torch ni GPU).  python -m pytest -q"""
+"""Pruebas de los módulos de la arquitectura del Plan de tesis v7 (sin torch ni GPU).  python -m pytest -q tests/test_arquitectura.py"""
 import json
 import sys
 from pathlib import Path
@@ -141,7 +141,7 @@ def test_lote_que_vaciaria_una_categoria_no_es_elegible():
     assert not ok
 
 
-# ------------------------------------------------------------------ estadística v4
+# ------------------------------------------------------------------ estadística del plan v7
 def test_f1_macro_por_matriz_coincide_con_sklearn():
     from sklearn.metrics import cohen_kappa_score, f1_score
     rng = np.random.default_rng(0)
@@ -191,12 +191,41 @@ def test_reponderar_por_prevalencia_natural():
     assert raro["exactitud"] > uniforme["exactitud"]
 
 
-def test_ic_calibre_cumple_o_no_segun_el_error():
+def test_ic_calibre_es_descriptivo_y_no_da_valores_p():
     rng = np.random.default_rng(1)
     ref = rng.uniform(33, 41, 300)
     bueno = est.ic_calibre(ref + rng.normal(0, .2, 300), ref, B=500)
     malo = est.ic_calibre(ref + rng.normal(0, 1.2, 300), ref, B=500)
-    assert bueno["p_mae"] < 0.05 < malo["p_mae"] and bueno["mae_ic"][1] < 0.5
+    assert bueno["mae_ic"][1] < 0.5 < malo["mae_ic"][0]
+    assert not any(k.startswith("p_") for k in bueno)                       # v7: la proporción de réplicas no es un valor p
+    assert bueno["limites_acuerdo"][0] < 0 < bueno["limites_acuerdo"][1]
+
+
+def test_h1_exige_superioridad_y_umbral_a_la_vez():
+    rng = np.random.default_rng(2)
+    ref = rng.uniform(33, 41, 400)
+    conv, buena = ref + rng.normal(0, .9, 400), ref + rng.normal(0, .3, 400)
+    r = est.contraste_calibre(conv - ref, buena - ref)
+    assert r["p_superioridad"] < 0.01 and r["p_umbral"] < 0.01 and r["p"] == max(r["p_superioridad"], r["p_umbral"])
+    mejor_pero_lejos = ref + rng.normal(0, .7, 400)                         # mejor que la convencional, pero MAE > 0,50 mm
+    r2 = est.contraste_calibre(conv - ref, mejor_pero_lejos - ref)
+    assert r2["p_superioridad"] < 0.05 and r2["p_umbral"] > 0.5 and r2["p"] > 0.5
+
+
+def test_permutacion_pareada_calibrada_bajo_h0_y_potente_bajo_h1():
+    rng = np.random.default_rng(5)
+    y = np.repeat(CATS, 60)
+    a = np.where(rng.random(300) < .85, y, rng.choice(CATS, 300))
+    igual = est.permutacion_pareada(y, a, a, n_perm=500)
+    assert igual["diferencia"] == 0 and igual["p_unilateral"] == 1.0
+    peor = np.where(rng.random(300) < .65, y, rng.choice(CATS, 300))
+    assert est.permutacion_pareada(y, a, peor, n_perm=1000)["p_unilateral"] < 0.01
+
+
+def test_wald_de_no_inferioridad():
+    reps = np.random.default_rng(0).normal(0.0, 0.02, 2000)
+    assert est.wald_no_inferioridad(0.0, reps, 0.05)["p"] < 0.01               # Δκ = 0 con EE 0,02: no inferior con δ = 0,05
+    assert est.wald_no_inferioridad(-0.06, reps, 0.05)["p"] > 0.5
 
 
 # ------------------------------------------------------------------ contrastes
@@ -207,8 +236,10 @@ def test_contrastes_aceptan_un_sistema_claramente_bueno_y_marcan_sin_evidencia()
     h5 = mk(.95)
     h1 = np.where((y == "Fabrica") & (rng.random(400) < .4), "Extra", h5)
     ref = rng.uniform(33, 41, 400)
-    r = ct.evaluar(y, h5, h1, mk(.8), ref + rng.normal(0, .25, 400), ref, {f"o{i}": mk(.85) for i in range(3)}, B=800)
+    r = ct.evaluar(y, h5, h1, mk(.8), ref + rng.normal(0, .9, 400), ref + rng.normal(0, .25, 400), ref,
+                   {f"o{i}": mk(.85) for i in range(3)}, B=800)
     assert r["HG"]["acepta"] and all(r["decision"][k]["estado"] == "se acepta" for k in ("H1", "H2", "H3", "H4"))
+    assert r["H3"]["prueba"].startswith("permutación") and r["H4"]["prueba"].startswith("Wald") and r["H2"]["prueba"].startswith("McNemar exacta")
     r2 = ct.evaluar(y, h5, B=300)
     assert all(r2["decision"][k]["estado"] == "sin evidencia" for k in ("H1", "H2", "H3", "H4"))
 

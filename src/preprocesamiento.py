@@ -1,8 +1,8 @@
 """
 preprocesamiento.py
 --------------------
-Corrección de las imágenes crudas con los objetos de referencia del encuadre (Plan de tesis v6, secciones 4.6.1, 4.6.3 y
-ablación E3). Antes era un esqueleto; ahora implementa:
+Corrección de las imágenes crudas con los objetos de referencia del encuadre (Plan de tesis v7, secciones 4.6.1, 4.6.3 y
+ablación E4). Antes era un esqueleto; ahora implementa:
 
   Geometría / escala
     calibrar_camara_damero(rutas, patron, cuadro_mm)      calibración intrínseca (Zhang, 2000) con tablero de damero
@@ -13,12 +13,12 @@ ablación E3). Antes era un esqueleto; ahora implementa:
                                                            del patrón de cada sesión (`patrones/patron_<lote>_<fecha>.jpg`)
     verificar_escala(...)                                  error de la escala con un objeto de dimensión conocida
 
-  Color / brillo (variantes de la ablación E3)
+  Color / brillo (variantes de la ablación E4)
     'ninguno'       sin corrección
     'brillo'        corrección de brillo: ganancia sobre L* para igualar el fondo al nivel de referencia (+ viñeteo opcional)
     'brillo_color'  brillo + corrección de color con la carta (parches) por sesión
 
-  Perturbaciones (ablación E5): `perturbar_luminancia(img, factor, gamma)`.
+  Perturbaciones (ablación E6): `perturbar_luminancia(img, factor, gamma)`.
 
 La corrección de color usa los parches de la carta por sesión descritos en `configs/sesiones.yaml` (ROI en píxeles y valores
 CIELAB de referencia de la carta); sin esa información la variante 'brillo_color' degrada a 'brillo' y lo avisa.
@@ -223,16 +223,16 @@ def aplicar(img: np.ndarray, variante: str = "ninguno", sesion=None, sesiones: d
 
 
 def perturbar_luminancia(img: np.ndarray, factor: float = 1.0, gamma: float = 1.0) -> np.ndarray:
-    """Perturbación leve de luminancia para E5: L* -> 100 * (L*/100)**gamma * factor."""
+    """Perturbación leve de luminancia para E6: L* -> 100 * (L*/100)**gamma * factor."""
     lab = _lab(img)
     L = np.clip(lab[..., 0] / 100.0, 0, 1) ** gamma
     lab[..., 0] = np.clip(100.0 * L * factor, 0, 100)
     return _bgr(lab)
 
 
-PERTURBACIONES_E5 = {"luz_mas": dict(factor=1.10), "luz_menos": dict(factor=0.90),
+PERTURBACIONES_E6 = {"luz_mas": dict(factor=1.10), "luz_menos": dict(factor=0.90),
                      "gamma_alto": dict(gamma=1.15), "gamma_bajo": dict(gamma=0.87)}
 
 
 def aplicar_perturbacion(img: np.ndarray, nombre: str | None) -> np.ndarray:
-    return img if nombre in (None, "", "ninguna") else perturbar_luminancia(img, **PERTURBACIONES_E5[nombre])
+    return img if nombre in (None, "", "ninguna") else perturbar_luminancia(img, **PERTURBACIONES_E6[nombre])

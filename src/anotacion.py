@@ -1,7 +1,7 @@
 """
 anotacion.py
 -------------
-Apoyo a la anotación de contornos y máscaras de defecto (Plan de tesis v6, sección 4.6.2 "Delimitación de defectos y contornos"):
+Apoyo a la anotación de contornos y máscaras de defecto (Plan de tesis v7, sección 4.6.2 "Delimitación de defectos y contornos"):
 
   * CONTORNOS del fruto en las 7 500 imágenes de forma SEMIAUTOMÁTICA: `preanotar_contornos` genera la preanotación (segmentación
     clásica de respaldo o, si ya existe, un modelo YOLOv8-seg/Mask R-CNN) en formato YOLO-seg; luego una persona corrige
@@ -52,12 +52,11 @@ def preanotar_contornos(procesados: Path = ROOT / "data" / "processed", salida: 
     idx = pd.read_csv(procesados / "indice_imagenes.csv", dtype=str)
     n = 0
     for r in idx.itertuples():
-        stem = Path(r.ruta).stem
+        stem = C.ruta_imagen(r.ruta).stem
         dest = salida / f"{stem}.txt"
         if dest.exists() and not sobrescribir:
             continue
-        ruta = Path(r.ruta)
-        img = cv2.imread(str(ruta if ruta.is_absolute() else ROOT / ruta))
+        img = cv2.imread(str(C.ruta_imagen(r.ruta)))
         if img is None:
             continue
         if modelo is not None:

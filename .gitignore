@@ -23,6 +23,6 @@ data/demo/
 # Informe de datos sintéticos
 informe_demo/
 
-# v4
+# Arquitectura del plan v7 (anotaciones y dataset YOLO generados)
 data/yolo/
 data/anotaciones/**/*.jpg

@@ -46,6 +46,7 @@ from src.fe_columnas import crear_features_dominio  # noqa: E402
 MODELOS = ROOT / "models"
 RUTA_MODELO = MODELOS / "finalista_clasico.joblib"
 RUTA_MANIFIESTO = MODELOS / "finalista_clasico_manifiesto.json"
+RUTA_SALVAGUARDA = ROOT / "configs" / "salvaguarda_revision.json"     # sprint final (S7): salvaguarda elegida con train
 COBERTURA_OBJETIVO = 0.90           # fracción de frutos que el sistema clasifica solo; el resto va a revisión manual
 
 
@@ -72,12 +73,19 @@ def exportar(procesados: Path = ROOT / "data" / "processed", destino: Path = RUT
         val = ve.metricas(va["y"], modelo.predict(va[cols]))
     rangos = {c: [float(tr[c].quantile(0.005)), float(tr[c].quantile(0.995))] for c in ("diam_ecu_px", "area_px", "L_media", "b_media")}
     umbral, origen = _umbral_revision()
+    salv = json.loads(RUTA_SALVAGUARDA.read_text(encoding="utf-8")) if RUTA_SALVAGUARDA.exists() else None
+    if salv and salv.get("huella_finalista") == fin["huella"]:
+        umbral, origen = float(salv["umbral_confianza"]), f"configs/{RUTA_SALVAGUARDA.name} (sprint final S7, elegida con train)"
+    else:
+        salv = None
     destino.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(dict(modelo=modelo, columnas=cols), destino, compress=3)
     man = dict(nombre=fin["nombre"], huella_finalista=fin["huella"], tau_fabrica=fin["tau_fabrica"], columnas=cols,
                entrenado_con="train de la partición congelada", n_train=len(tr), huella_particion=ve.huella_particion(ve.fx.cargar_particion(procesados)),
                control_validacion=dict(f1_macro=round(val["f1_macro"], 4), recall_fabrica=round(val["recall_fabrica"], 4)),
-               umbral_revision=umbral, umbral_revision_origen=origen, rangos_train=rangos, vistas_requeridas=VISTAS,
+               umbral_revision=umbral, umbral_revision_origen=origen,
+               salvaguarda=(dict(tipo=salv["salvaguarda"], alfa=salv["alfa"], q_por_clase=salv["q_por_clase"]) if salv else None),
+               rangos_train=rangos, vistas_requeridas=VISTAS,
                min_vistas_ecuatoriales=4, sha256_modelo=hashlib.sha256(destino.read_bytes()).hexdigest(),
                python=platform.python_version(), sklearn=sklearn.__version__, numpy=np.__version__)
     (destino.parent / RUTA_MANIFIESTO.name).write_text(json.dumps(man, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -128,12 +136,25 @@ class ClasificadorDesplegado:
         clases = list(self.modelo.classes_)
         conf = float(proba.max())
         alertas, rev_entrada = self.validar(vistas, fila)
-        rev_conf = conf < self.man["umbral_revision"]
-        if rev_conf:
+        rev_umbral = conf < self.man["umbral_revision"]
+        salv = self.man.get("salvaguarda")
+        plausibles, rev_conformal = None, False
+        if salv:      # conjunto conformal por clase (Mondrian): categorías compatibles con el fruto con cobertura 1 - α en cada clase
+            plausibles = [c for c, p in zip(clases, proba) if 1.0 - float(p) <= salv["q_por_clase"][c]]
+            rev_conformal = not (plausibles == [pred]) or ("Fabrica" in plausibles and pred != "Fabrica")
+        usa_umbral = (salv or {}).get("tipo", "umbral") in ("umbral", "combinado")
+        usa_conformal = (salv or {}).get("tipo") in ("conformal", "combinado")
+        rev_conf = (usa_umbral and rev_umbral) or (usa_conformal and rev_conformal)
+        if usa_umbral and rev_umbral:
             alertas.append(f"confianza {conf:.2f} < {self.man['umbral_revision']:.2f}")
-        return dict(categoria=pred, probabilidades={c: round(float(p), 4) for c, p in zip(clases, proba)}, confianza=round(conf, 4),
-                    revision_manual=bool(rev_entrada or rev_conf), alertas=alertas, modelo=self.man["huella_finalista"],
-                    ms_agregacion_y_clasificacion=round((time.perf_counter() - t0) * 1000, 1))
+        if usa_conformal and rev_conformal:
+            alertas.append(f"categorías plausibles {plausibles}: no hay una sola categoría compatible")
+        out = dict(categoria=pred, probabilidades={c: round(float(p), 4) for c, p in zip(clases, proba)}, confianza=round(conf, 4),
+                   revision_manual=bool(rev_entrada or rev_conf), alertas=alertas, modelo=self.man["huella_finalista"],
+                   ms_agregacion_y_clasificacion=round((time.perf_counter() - t0) * 1000, 1))
+        if plausibles is not None:
+            out["categorias_plausibles"] = plausibles
+        return out
 
     def clasificar_imagenes(self, rutas: dict) -> dict:
         """rutas = {'0': ..., '90': ..., '180': ..., '270': ..., 'pedunculo': ...} (segmentación clásica de respaldo, sin GPU)."""

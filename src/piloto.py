@@ -1,7 +1,7 @@
 """
 piloto.py
 ---------
-Prueba piloto de validación del protocolo (Plan de tesis v6, sección 4.6.7). Se ejecuta sobre ~100 frutos (columna `piloto` = 1 en
+Prueba piloto de validación del protocolo (Plan de tesis v7, sección 4.6.7). Se ejecuta sobre ~100 frutos (columna `piloto` = 1 en
 `data/raw/etiquetas.csv`, que NO entran a la muestra definitiva) ANTES de la recolección definitiva y debe confirmar:
 
     (a) κ de Fleiss >= 0,75 y repetibilidad intra-evaluador >= 0,80 en el panel
@@ -76,7 +76,7 @@ def evaluar(raw: Path = ROOT / "data" / "raw", procesados: Path = ROOT / "data" 
         f = pd.read_csv(ff, dtype={"id_fruto": str})
         m = pil.merge(f[["id_fruto", "d_est_mm"]], on="id_fruto") if "d_est_mm" in f else pil.iloc[0:0]
         if len(m) and m["d_est_mm"].notna().any():
-            h1 = cb.evaluar_h1(m["d_est_mm"], m["calibre_mm_ref"], m["y"], B=2000)
+            h1 = cb.describir_calibre(m["d_est_mm"], m["calibre_mm_ref"], m["y"], B=2000)
             out["b_calibre"] = dict(n=h1["n"], mae=h1["mae"], mae_ic=h1["mae_ic"], rmse=h1["rmse"], sd_abs_error=float(np.abs(m["d_est_mm"] - m["calibre_mm_ref"]).std(ddof=1)),
                                     cumple=bool(h1["mae_ic"][1] <= C.EST["h1"]["mae_max"]))
         else:
@@ -118,13 +118,13 @@ def calibrar(vistas_csv: Path, raw: Path = ROOT / "data" / "raw") -> pd.DataFram
     v = pd.read_csv(vistas_csv, dtype={"id_fruto": str, "vista": str})
     faltan = [c for c in ("seg_ok", "defecto_ratio", "hue_hist") if c not in v.columns]   # ancho_mm no se necesita para θ_def y p_am
     if faltan:
-        raise SystemExit(f"{vistas_csv} no tiene {faltan}: vuelva a ejecutar `python src/extraer_features.py` (versión v4).")
+        raise SystemExit(f"{vistas_csv} no tiene {faltan}: vuelva a ejecutar `python src/extraer_features.py`.")
     v = v[v["id_fruto"].isin(pil["id_fruto"])]
     if v.empty:
         raise SystemExit("Ninguno de los frutos de piloto tiene vistas en el archivo de features.")
     t = at.agregar_tabla(v).merge(pil[["id_fruto", "categoria_ref"]], on="id_fruto")
     y = normalizar_categorias(t["categoria_ref"]) == C.POSITIVO
-    return rc.calibrar_umbrales_v4(t, y)
+    return rc.calibrar_umbrales_regla(t, y)
 
 
 def main():

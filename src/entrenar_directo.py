@@ -2,7 +2,7 @@
 entrenar_directo.py
 --------------------
 Entrenamiento y evaluación del clasificador DIRECTO (ResNet-50, 5 vistas, promedio de logits; src/modelo_directo.py), con el mismo
-protocolo que el sistema híbrido (Plan de tesis v6, secciones 4.7.1 y 7.6):
+protocolo que el sistema híbrido (Plan de tesis v7, secciones 4.7.1 y 7.6):
 
     * Mismas 5 imágenes por fruto, mismas particiones y mismo presupuesto de ajuste: hasta 8 configuraciones (búsqueda aleatoria,
       1 semilla c/u), selección por F1 macro en VALIDACIÓN y 3 semillas para la configuración elegida.
@@ -10,7 +10,7 @@ protocolo que el sistema híbrido (Plan de tesis v6, secciones 4.7.1 y 7.6):
     * Para el contraste confirmatorio (H3) se usa el modelo de la semilla con F1 macro MEDIANO en validación, elegido ANTES de
       evaluar la prueba; las demás semillas se reportan solo como variabilidad del entrenamiento.
     * No recibe el calibre medido con vernier ni etiquetas intermedias del panel.
-    * Ablación E4 (balanceo, solo con validación): ninguno | pesos | focal | aumento (dirigido a Tercera y Fábrica) | combinacion.
+    * Experimento E5 (balanceo, solo con validación): ninguno | pesos | focal | aumento (dirigido a Tercera y Fábrica) | combinacion.
     * Normalización de entrada: media/desviación de ImageNet (constantes del backbone preentrenado; NO se ajustan con tus datos).
 
 Salida: logs/directo/<nombre>/{trials.csv, pred_val_seed<k>.csv, pred_val.csv, resumen.json, mejor.pt} y, con `predecir --subset test`
@@ -56,7 +56,7 @@ BUS = C.CFG["busqueda"]
 # =====================================================================================================================
 def espacio_directo(n: int, balanceo: str = "ninguno", semilla: int | None = None) -> list:
     """`n` configuraciones por búsqueda aleatoria (mismo presupuesto para TODAS las variantes de balanceo). Los hiperparámetros de base
-    (lr, weight decay, batch, paciencia) salen de un generador PROPIO y son IDÉNTICOS en todas las variantes: así E4 cambia solo el
+    (lr, weight decay, batch, paciencia) salen de un generador PROPIO y son IDÉNTICOS en todas las variantes: así E5 cambia solo el
     balanceo (comparación justa). Los parámetros del balanceo salen de otro generador."""
     semilla = BUS["semilla_busqueda"] if semilla is None else semilla
     rng = np.random.default_rng(semilla)
@@ -141,12 +141,11 @@ def _aumentar(img: np.ndarray, color: bool, rng) -> np.ndarray:
 
 def cargar_vistas(rutas: list, lado: int, preproc: str, perturbacion: str, lote: str, fecha: str, aumento: str, es_minoritaria: bool, rng,
                   sesiones=None, camara=None) -> np.ndarray:
-    """(5, 3, lado, lado) float32 normalizado. Perturbación (E5) -> preprocesamiento (E3) -> aumento (solo train)."""
+    """(5, 3, lado, lado) float32 normalizado. Perturbación (E6) -> preprocesamiento (E4) -> aumento (solo train)."""
     from src import preprocesamiento as pp
     out = []
     for r in rutas:
-        ruta = Path(r)
-        img = cv2.imread(str(ruta if ruta.is_absolute() else ROOT / ruta))
+        img = cv2.imread(str(C.ruta_imagen(r)))
         img = pp.aplicar_perturbacion(img, perturbacion)
         img = pp.aplicar(img, preproc, (lote, fecha), sesiones, camara)
         img = a_cuadrado(img, lado)

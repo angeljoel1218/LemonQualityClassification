@@ -158,7 +158,7 @@ def test_la_hipotesis_general_no_repite_el_detalle_de_las_especificas():
     hg = D["general"]["hipotesis"]
     for detalle in ("bootstrap", "IC del 95", "H3", "H4", "MAE", "recall", "kappa", "vistas"):
         assert detalle not in hg, detalle
-    assert "Olmos" in hg and "0,85" in hg                     # aterrizada y contrastable
+    assert "0,85" in hg and "independiente" in hg              # contrastable frente al estándar (texto literal del plan v7)
     assert any("Criterio de contraste" in i for i in D["general"]["indicadores"])
 
 

@@ -1,7 +1,7 @@
 """
 segmentacion.py
 ----------------
-Segmentación de instancias por vista (Plan de tesis v6, secciones 4.6.2 y 4.7.1). El aprendizaje profundo SOLO segmenta:
+Segmentación de instancias por vista (Plan de tesis v7, secciones 4.6.2 y 4.7.1). El aprendizaje profundo SOLO segmenta:
 el calibre, el color y la categoría se obtienen después con procedimientos analíticos (atributos.py) y la regla jerárquica.
 
 Modelos (decisión del plan):
@@ -9,7 +9,8 @@ Modelos (decisión del plan):
                    aleatoria) y 3 semillas para la configuración elegida.
     alternativo    Mask R-CNN con ResNet-50 (torchvision): ÚNICO candidato alternativo.        hasta 3 configuraciones, 1 semilla.
 Selección (antes de las ablaciones y SOLO con validación): mayor IoU medio de la máscara del fruto y, a igualdad práctica
-(diferencia de MAE de calibre < 0,05 mm), el de menor costo. Una vez elegido se congela y se usa en E1-E5.
+(diferencia de MAE de calibre < 0,05 mm), el de menor costo. Una vez elegido se congela y se usa en E1-E6.
+El comparador convencional de E1 (Otsu + morfología, mismo presupuesto y criterio) está en src/segmentacion_convencional.py.
 
 Dos tareas, dos modelos de la misma familia (decisión de implementación, ver README):
     'fruto'      una clase: contorno del fruto. Se entrena con las 7 500 imágenes (anotación semiautomática).
@@ -30,6 +31,7 @@ Uso:
     python src/segmentacion.py entrenar  --tarea fruto --familia yolo --configs 8
     python src/segmentacion.py entrenar  --tarea fruto --familia maskrcnn --configs 3
     python src/segmentacion.py elegir    --tarea fruto            # selección con VALIDACIÓN
+    python src/segmentacion.py semillas  --tarea fruto            # 3 semillas de la elegida; se congela la de IoU mediano
 """
 from __future__ import annotations
 
@@ -150,12 +152,11 @@ def preparar_dataset(tarea: str, procesados: Path = ROOT / "data" / "processed",
         sub = part.get(r.id_fruto)
         if sub not in n:
             continue
-        stem = Path(r.ruta).stem
+        stem = C.ruta_imagen(r.ruta).stem
         lab = DIR_ANOT / tarea / f"{stem}.txt"
         if not lab.exists():
             continue
-        ruta = Path(r.ruta)
-        ruta = ruta if ruta.is_absolute() else ROOT / ruta
+        ruta = C.ruta_imagen(r.ruta)
         (dest / "images" / sub).mkdir(parents=True, exist_ok=True)
         (dest / "labels" / sub).mkdir(parents=True, exist_ok=True)
         if preproc == "ninguno" and camara is None:
@@ -403,9 +404,36 @@ def ejecutar_busqueda(tarea: str, familia: str, n_configs: int, semillas: list, 
     return pd.DataFrame(filas)
 
 
+def repetir_semillas(tarea: str, device=None) -> dict:
+    """Plan v7 (sección 4.7.1): la configuración ELEGIDA se reentrena con las 3 semillas; se reporta la variabilidad del IoU y se congela
+    la semilla de IoU MEDIANO (elegida con validación, antes de la prueba)."""
+    ruta = DIR_SEG / tarea / "modelo_elegido.json"
+    if not ruta.exists():
+        raise SystemExit("Primero `elegir`.")
+    doc = json.loads(ruta.read_text(encoding="utf-8"))
+    e = doc["elegido"]
+    hp = json.loads(e["hp"]) if isinstance(e.get("hp"), str) else e.get("hp")
+    fn = entrenar_yolo if e["familia"] == "yolo" else entrenar_maskrcnn
+    filas = [dict(semilla=int(e.get("semilla", BUS["semillas_entrenamiento"][0])), pesos=e["pesos"], iou_medio=float(e["iou_medio"]))]
+    for s in BUS["semillas_entrenamiento"]:
+        if s == filas[0]["semilla"]:
+            continue
+        res = fn(tarea, hp, s, f"{e['nombre'].rsplit('_s', 1)[0]}_s{s}", device=device)
+        m = evaluar_en_validacion(cargar_modelo(e["familia"], res["pesos"], tarea, device), tarea)
+        filas.append(dict(semilla=s, pesos=res["pesos"], iou_medio=m["iou_medio"]))
+    t = pd.DataFrame(filas).sort_values("iou_medio").reset_index(drop=True)
+    t.to_csv(DIR_SEG / tarea / "semillas_elegida.csv", index=False)
+    med = t.iloc[(len(t) - 1) // 2]
+    e.update(pesos=med["pesos"], semilla=int(med["semilla"]), iou_medio=float(med["iou_medio"]),
+             iou_semillas=dict(media=float(t["iou_medio"].mean()), de=float(t["iou_medio"].std(ddof=1)) if len(t) > 1 else 0.0))
+    doc.update(elegido=e, criterio=doc["criterio"] + "; semilla de IoU mediano entre 3")
+    ruta.write_text(json.dumps(doc, indent=2, default=str), encoding="utf-8")
+    return doc
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("accion", choices=["preparar", "entrenar", "elegir"])
+    ap.add_argument("accion", choices=["preparar", "entrenar", "elegir", "semillas"])
     ap.add_argument("--tarea", choices=["fruto", "defectos"], default="fruto")
     ap.add_argument("--familia", choices=["yolo", "maskrcnn"], default="yolo")
     ap.add_argument("--configs", type=int, default=None)
@@ -419,6 +447,9 @@ def main():
         n = a.configs or (BUS["configs_modelo_principal"] if a.familia == "yolo" else BUS["configs_candidato_alternativo"])
         df = ejecutar_busqueda(a.tarea, a.familia, n, BUS["semillas_entrenamiento"], a.device, a.procesados)
         print(df[["nombre", "iou_medio", "dice_medio", "latencia_ms_mediana"]].to_string(index=False))
+    elif a.accion == "semillas":
+        r = repetir_semillas(a.tarea, a.device)
+        print(f"Semilla congelada {r['elegido']['semilla']} (IoU {r['elegido']['iou_medio']:.3f}; entre semillas {r['elegido']['iou_semillas']})")
     else:
         tr = [pd.read_csv(p) for p in sorted((DIR_SEG / a.tarea).glob("trials_*.csv"))]
         if not tr:

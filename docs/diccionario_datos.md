@@ -123,7 +123,7 @@ Sin este archivo, las features en milímetros (calibre) no se pueden calcular.
 
 ---
 
-## 6. Actualización al Plan de tesis v4
+## 6. Archivos del panel y de los operarios (plan v7)
 
 **Nuevas columnas opcionales de `etiquetas.csv`:** `severidad_nivel_panel` (ordinal 0–3, Tabla 4.2; si falta se deriva de `severidad_defecto_panel` con `configs/proyecto.yaml: rubrica.severidad_panel_a_nivel`), `piloto` (1 = fruto de la prueba piloto, fuera de la muestra definitiva).
 
@@ -131,4 +131,4 @@ Sin este archivo, las features en milímetros (calibre) no se pueden calcular.
 
 **`operarios_clasificaciones.csv`:** `id_fruto, operario, ronda, categoria, tiempo_s` (≥ 3 operarios sobre los 400 frutos de prueba; ronda 2 = 50 frutos).
 
-**Categoría de referencia (v4):** Fábrica si el panel determina severidad S ≥ θ_def en alguna vista o sobremadurez (P_am ≥ p_am); si no, por calibre medido con los intervalos semiabiertos Tercera < 35,0; Segunda 35,0–37,0; Primera 37,0–39,0; Extra 39,0–42,0 mm. Frutos > 42,0 mm: se registran y se excluyen.
+**Categoría de referencia (plan v7, Tabla 4.2):** Fábrica si el panel determina severidad S ≥ θ_def en alguna vista o sobremadurez (P_am ≥ p_am); si no, por calibre medido con los intervalos semiabiertos Tercera < 35,0; Segunda 35,0–37,0; Primera 37,0–39,0; Extra 39,0–42,0 mm. Frutos > 42,0 mm: se registran y se excluyen.

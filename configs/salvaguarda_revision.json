@@ -1,0 +1,21 @@
+{
+  "salvaguarda": "umbral",
+  "descripcion": "Umbral de confianza (P máx < 0.55; Sprint 4)",
+  "metodo_conformal": "conformal Mondrian (por clase)",
+  "alfa": 0.1,
+  "q_por_clase": {
+    "Extra": 0.4329670939016248,
+    "Primera": 0.5519371665099502,
+    "Segunda": 0.4590919826455814,
+    "Tercera": 0.6289006508106894,
+    "Fabrica": 0.536483501378574
+  },
+  "umbral_confianza": 0.5505,
+  "huella_finalista": "143e2f073c56",
+  "calibracion": "media fuera de pliegue (CV 5 × 3 semillas) de los 312 frutos de train",
+  "regla_conformal": "automático solo si el conjunto es {predicción}; vacío, varias clases o Fábrica sin predecir Fábrica -> revisión",
+  "regla_umbral": "P máx < umbral_confianza -> revisión",
+  "regla_combinada": "revisión si cualquiera de las dos lo pide",
+  "cobertura_conformal_val": 0.8514,
+  "fecha": "2026-12-18T00:13:19"
+}

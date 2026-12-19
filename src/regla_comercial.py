@@ -1,7 +1,7 @@
 """
 regla_comercial.py
 -------------------
-Regla jerárquica (determinista, no aprendida) del Plan de tesis v6 (secciones 4.5 y 4.6.2, Tabla 4.2) que asigna la
+Regla jerárquica (determinista, no aprendida) del Plan de tesis v7 (secciones 4.5 y 4.6.2, Tabla 4.2) que asigna la
 categoría comercial final a partir de los atributos AGREGADOS de un fruto (atributos.py).
 
 Orden de evaluación (de mayor a menor prioridad):
@@ -156,7 +156,7 @@ def motivo_fabrica(severidad_max: float, p_amarillo: float, u: UmbralesRegla | N
     return "; ".join(m)
 
 
-def es_fabrica_v4(df: pd.DataFrame, u: UmbralesRegla, col_sev: str = "severidad_max", col_pam: str = "p_amarillo") -> np.ndarray:
+def es_fabrica_regla(df: pd.DataFrame, u: UmbralesRegla, col_sev: str = "severidad_max", col_pam: str = "p_amarillo") -> np.ndarray:
     """Pasos 1 y 2 (Fábrica por defecto o por sobremadurez); no necesita el calibre."""
     s = df[col_sev].to_numpy(float)
     p = df[col_pam].to_numpy(float)
@@ -167,14 +167,14 @@ def clasificar_df(df: pd.DataFrame, umbrales: UmbralesRegla | None = None, col_c
                   col_sev: str = "severidad_max", col_pam: str = "p_amarillo") -> pd.Series:
     """Regla completa sobre una tabla de frutos (vectorizada). Si falta el calibre, el fruto no-Fábrica queda sin categoría."""
     u = umbrales or UmbralesRegla()
-    fab = es_fabrica_v4(df, u, col_sev, col_pam)
+    fab = es_fabrica_regla(df, u, col_sev, col_pam)
     cat = categoria_por_calibre_vec(df[col_calibre].to_numpy(float))
     cat[fab] = "Fabrica"
     return pd.Series(cat, index=df.index, name="categoria_regla")
 
 
 # ------------------------------------------------------------------------------------ calibración y congelamiento
-def calibrar_umbrales_v4(df: pd.DataFrame, y_fabrica, rejilla_theta=(1, 2, 3), rejilla_p=None,
+def calibrar_umbrales_regla(df: pd.DataFrame, y_fabrica, rejilla_theta=(1, 2, 3), rejilla_p=None,
                          col_sev: str = "severidad_max", col_pam: str = "p_amarillo") -> pd.DataFrame:
     """Rejilla de (theta_def, p_am) y desempeño de la regla para detectar Fábrica (paso 4 de la fase offline, sección 4.7.1).
 
@@ -238,7 +238,7 @@ def cargar_umbrales(ruta: Path = RUTA_UMBRALES, exigir_congelados: bool = False)
 def es_fabrica_df(df: pd.DataFrame, theta_def: float, theta_col: float, col_defecto: str = "defecto_max",
                   col_a: str = "a_media", col_b: str = "b_media") -> np.ndarray:
     """Versión continua de los pasos 1-2 usada por el baseline clásico y los notebooks (fracción de superficie con defecto
-    y matiz medio CIELAB). Se conserva para el análisis exploratorio; la regla del plan v6 es `clasificar_df`."""
+    y matiz medio CIELAB). Se conserva para el análisis exploratorio; la regla del plan v7 es `clasificar_df`."""
     hue = np.degrees(np.arctan2(df[col_b].to_numpy(float), df[col_a].to_numpy(float))) % 360.0
     d = df[col_defecto].to_numpy(float)
     return (d >= theta_def) | (hue < theta_col)

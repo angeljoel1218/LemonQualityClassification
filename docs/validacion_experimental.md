@@ -295,4 +295,4 @@ Archivos de la corrida (`logs/validacion_runs/<corrida>/`): `x1_ablacion_resumen
 
 > `logs/` está en `.gitignore`. Para que los enlaces funcionen en GitHub: `git add -f logs/validacion_runs/20261211_172747 logs/metrics_validacion.txt logs/mejora_runs/20261211_172037 logs/mejora_final_runs/20261211_172443`.
 
-**Numeración de experimentos.** El código anterior usa la numeración del plan v6 (E3 = corrección de color, E4 = balanceo, E5 = perturbaciones). Este documento usa la del **plan v7**: E1 segmentación, E2 vistas, E3 híbrido vs. directo, E4 corrección de color, E5 balanceo, E6 perturbaciones de luminancia.
+**Numeración de experimentos.** El repositorio completo usa la numeración del **plan v7**: E1 segmentación, E2 vistas, E3 híbrido vs. directo, E4 corrección de color, E5 balanceo, E6 perturbaciones de luminancia.

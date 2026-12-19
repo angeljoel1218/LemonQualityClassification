@@ -7,7 +7,7 @@ Implementa lo que el Plan de tesis fija en la **Tabla 4.2** (*búsqueda acotada 
 |---|---|---|
 | Método | muestreo aleatorio sin reemplazo de un espacio acotado (`configs/hiperparametros.yaml`) | presupuesto fijo y reproducible |
 | Presupuesto | 24 candidatos **por modelo** (kNN, regresión logística, Random Forest, Naive Bayes) | ningún modelo gana por probar más |
-| Balanceo | se busca junto con los hiperparámetros, en el orden de la Tabla 3.4: ninguno · pesos de clase (solo logreg/RF) · sobremuestreo · submuestreo | H5 / E3, solo dentro de `fit` y solo train |
+| Balanceo | se busca junto con los hiperparámetros, en el orden de la Tabla 3.4: ninguno · pesos de clase (solo logreg/RF) · sobremuestreo · submuestreo | E5, solo dentro de `fit` y solo train |
 | Selección | F1 macro en CV estratificada 5 × 3 semillas, **solo train** | sin fuga |
 | Control | F1 en VAL por candidato; **TEST no se toca** | detectar sobreajuste a la búsqueda |
 | Comparación | mejor candidato vs. mismo modelo con valores por defecto, por pliegue: prueba t corregida (Nadeau & Bengio) + Holm | pareada; el mejor de N está sesgado hacia arriba |

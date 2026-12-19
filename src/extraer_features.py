@@ -37,6 +37,7 @@ if str(ROOT) not in sys.path:      # permite `python src/extraer_features.py`
 from src import atributos as at  # noqa: E402
 from src import preprocesamiento as pp  # noqa: E402
 from src import regla_comercial as rc  # noqa: E402
+from src.config import ruta_imagen as _ruta_imagen  # noqa: E402
 from src.features_imagen import PARAMS, features_vista  # noqa: E402
 from src.ingesta import leer_csv  # noqa: E402
 EQ = {"0", "90", "180", "270"}
@@ -57,8 +58,7 @@ def cargar_calibracion(raw: Path) -> dict:
 
 
 def _procesar(fila: dict, mm_por_px, params: dict, preproc: str = "ninguno", h_am=None, sesiones=None, camara=None) -> dict:
-    ruta = Path(fila["ruta"])
-    ruta = ruta if ruta.is_absolute() else ROOT / ruta
+    ruta = _ruta_imagen(fila["ruta"])
     img = cv2.imread(str(ruta))
     base = {k: fila[k] for k in ("id_fruto", "lote", "fecha", "vista")}
     if img is None:
@@ -94,7 +94,7 @@ def agregar_fruto(g: pd.DataFrame, umbral_vista_defecto: float, u: "rc.UmbralesR
     ped = ok[ok["vista"] == "pedunculo"]
     r = {}
     mm = lambda s: s.median() if s.notna().any() else np.nan
-    # --- atributos del Plan v6 (Tabla 3.3 / 4.2): d_est = max(media 0/180, media 90/270), severidad S, P_am
+    # --- atributos del Plan v7 (Tabla 3.3 / 4.2): d_est = max(media 0/180, media 90/270), severidad S, P_am
     a4 = at.agregar_atributos_fruto(g, u)
     r.update({k: a4[k] for k in ("d_est_px", "d_est_mm", "d_med4_px", "d_med4_mm", "severidad_max", "A_def_max", "p_amarillo")})
     # --- geometría: `diam_ecu_*` = calibre estimado d_est (ancho perpendicular al eje longitudinal; antes: mediana del eje menor)
@@ -166,6 +166,6 @@ if __name__ == "__main__":
     ap.add_argument("--procesados", type=Path, default=ROOT / "data" / "processed")
     ap.add_argument("--jobs", type=int, default=1)
     ap.add_argument("--preproc", choices=list(pp.VARIANTES), default="ninguno",
-                    help="variante de preprocesamiento (ablación E3): ninguno | brillo | brillo_color")
+                    help="variante de preprocesamiento (experimento E4): ninguno | brillo | brillo_color")
     a = ap.parse_args()
     main(a.raw, a.procesados, a.jobs, a.preproc)
